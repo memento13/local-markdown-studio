@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, GripVertical, Hash } from 'lucide-react';
+import type { Translator } from '../../shared/i18n';
 import type { ExtensionSettings } from '../../shared/types';
 import type { SectionNode } from '../parser/sectionGrouper';
 import { applyDragTransfer, buildTocPayload } from '../utils/dragPayload';
@@ -13,6 +14,7 @@ interface TocTabProps {
   settings: ExtensionSettings;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   shadowRoot: ShadowRoot | null;
+  t: Translator;
   onSelectHeading: (id: string) => void;
   onActiveHeadingChange: (id: string) => void;
 }
@@ -25,6 +27,7 @@ interface TocItemProps {
   settings: ExtensionSettings;
   collapsedTocIds: Set<string>;
   copiedId: string | null;
+  t: Translator;
   onToggleTocNode: (id: string) => void;
   onSelectHeading: (id: string) => void;
   onCopy: (node: SectionNode) => void;
@@ -38,6 +41,7 @@ const TocItem: React.FC<TocItemProps> = ({
   settings,
   collapsedTocIds,
   copiedId,
+  t,
   onToggleTocNode,
   onSelectHeading,
   onCopy,
@@ -67,7 +71,7 @@ const TocItem: React.FC<TocItemProps> = ({
         onDragStart={handleDragStart}
         onClick={() => onSelectHeading(node.id)}
         style={{ paddingLeft: `${8 + depth * 12}px` }}
-        title={`클릭하여 이동 / 터미널로 드래그 (# ${node.text})`}
+        title={t('tocItemTitle', { heading: node.text })}
         className={`group flex items-center gap-1 pr-2 py-1.5 rounded-md text-xs cursor-pointer select-none transition-colors ${
           isActive
             ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold'
@@ -82,7 +86,7 @@ const TocItem: React.FC<TocItemProps> = ({
               onToggleTocNode(node.id);
             }}
             className="p-0.5 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/70 text-slate-400 shrink-0 cursor-pointer"
-            title={isTocCollapsed ? '하위 목차 펼치기' : '하위 목차 접기'}
+            title={isTocCollapsed ? t('tocExpandSubTitle') : t('tocCollapseSubTitle')}
           >
             {isTocCollapsed ? (
               <ChevronRight className="w-3.5 h-3.5" />
@@ -96,7 +100,9 @@ const TocItem: React.FC<TocItemProps> = ({
           </span>
         )}
 
-        <span className="flex-1 truncate leading-snug">{node.text || '(제목 없음)'}</span>
+        <span className="flex-1 truncate leading-snug">
+          {node.text || t('tocUntitled')}
+        </span>
 
         <span className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
           <button
@@ -105,7 +111,7 @@ const TocItem: React.FC<TocItemProps> = ({
               e.stopPropagation();
               onCopy(node);
             }}
-            title="터미널 입력 형식으로 복사"
+            title={t('copyTerminalFormatTitle')}
             className="p-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-pointer"
           >
             {isCopied ? (
@@ -130,6 +136,7 @@ const TocItem: React.FC<TocItemProps> = ({
               settings={settings}
               collapsedTocIds={collapsedTocIds}
               copiedId={copiedId}
+              t={t}
               onToggleTocNode={onToggleTocNode}
               onSelectHeading={onSelectHeading}
               onCopy={onCopy}
@@ -149,6 +156,7 @@ export const TocTab: React.FC<TocTabProps> = ({
   settings,
   scrollContainerRef,
   shadowRoot,
+  t,
   onSelectHeading,
   onActiveHeadingChange,
 }) => {
@@ -216,7 +224,7 @@ export const TocTab: React.FC<TocTabProps> = ({
   if (sections.length === 0) {
     return (
       <div className="p-4 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        이 문서에는 헤딩(H1~H6)이 없습니다.
+        {t('tocNoHeadings')}
       </div>
     );
   }
@@ -233,6 +241,7 @@ export const TocTab: React.FC<TocTabProps> = ({
           settings={settings}
           collapsedTocIds={collapsedTocIds}
           copiedId={copiedId}
+          t={t}
           onToggleTocNode={handleToggleTocNode}
           onSelectHeading={onSelectHeading}
           onCopy={handleCopy}

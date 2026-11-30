@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
+import type { Translator } from '../../shared/i18n';
 import type {
   DirectoryEntry,
   DirectoryListResponse,
@@ -33,11 +34,12 @@ interface ExplorerTabProps {
   currentFileUrl: string;
   currentFilePath: string;
   settings: ExtensionSettings;
+  t: Translator;
   onUpdateSettings: (partial: Partial<ExtensionSettings>) => void;
   onFileAccessDenied: () => void;
 }
 
-function sendListDirectory(dirUrl: string): Promise<DirectoryListResponse> {
+function sendListDirectory(dirUrl: string, t: Translator): Promise<DirectoryListResponse> {
   return new Promise((resolve) => {
     try {
       chrome.runtime.sendMessage(
@@ -49,7 +51,7 @@ function sendListDirectory(dirUrl: string): Promise<DirectoryListResponse> {
               entries: [],
               totalCount: 0,
               error: 'FETCH_FAILED',
-              message: chrome.runtime.lastError?.message || '백그라운드 응답을 받지 못했습니다.',
+              message: chrome.runtime.lastError?.message || t('explorerBgNoResponse'),
             });
             return;
           }
@@ -62,7 +64,7 @@ function sendListDirectory(dirUrl: string): Promise<DirectoryListResponse> {
         entries: [],
         totalCount: 0,
         error: 'UNKNOWN_ERROR',
-        message: err instanceof Error ? err.message : '디렉터리 요청 실패',
+        message: err instanceof Error ? err.message : t('explorerRequestFailed'),
       });
     }
   });
@@ -121,6 +123,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   currentFileUrl,
   currentFilePath,
   settings,
+  t,
   onUpdateSettings,
   onFileAccessDenied,
 }) => {
@@ -145,7 +148,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         setErrorCode(null);
       }
 
-      let res = await sendListDirectory(dirUrl);
+      let res = await sendListDirectory(dirUrl, t);
       if (!res.ok && res.error !== 'FILE_ACCESS_DENIED' && res.error !== 'INVALID_URL') {
         const fallbackRes = await fetchDirectoryInContentScript(dirUrl);
         if (fallbackRes.ok) {
@@ -165,7 +168,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         }
         if (dirUrl === rootDirUrl) {
           setErrorCode(res.error || 'FETCH_FAILED');
-          setErrorMsg(res.message || '폴더를 불러올 수 없습니다.');
+          setErrorMsg(res.message || t('explorerLoadFailed'));
         }
         return;
       }
@@ -175,7 +178,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         setTruncatedDirs((prev) => new Set(prev).add(dirUrl));
       }
     },
-    [rootDirUrl, onFileAccessDenied],
+    [rootDirUrl, onFileAccessDenied, t],
   );
 
   useEffect(() => {
@@ -268,7 +271,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
           style={{ paddingLeft: `${12 + depth * 14}px` }}
           className="py-1.5 text-[11px] text-slate-400"
         >
-          불러오는 중...
+          {t('explorerLoading')}
         </div>
       );
     }
@@ -279,7 +282,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
           style={{ paddingLeft: `${12 + depth * 14}px` }}
           className="py-1.5 text-[11px] text-slate-400 italic"
         >
-          표시할 항목 없음
+          {t('explorerEmpty')}
         </div>
       );
     }
@@ -309,7 +312,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
               }
             }}
             style={{ paddingLeft: `${8 + depth * 14}px` }}
-            title={`${entry.path}\n(터미널로 드래그 가능)`}
+            title={t('explorerDragHintTitle', { path: entry.path })}
             className={`group flex items-center gap-1.5 pr-2 py-1.5 rounded-md text-xs cursor-pointer select-none transition-colors ${
               isCurrent
                 ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold'
@@ -351,7 +354,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
                   e.stopPropagation();
                   handleCopyEntry(entry);
                 }}
-                title="터미널 입력 형식으로 복사"
+                title={t('copyTerminalFormatTitle')}
                 className="p-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-pointer"
               >
                 {isCopied ? (
@@ -373,7 +376,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   if (!isLocalFile) {
     return (
       <div className="p-4 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        폴더 탐색기는 로컬 <code className="font-mono">file://</code> 마크다운 문서를 열었을 때 사용할 수 있습니다.
+        {t('explorerLocalOnly')}
       </div>
     );
   }
@@ -387,7 +390,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="파일명 빠른 검색..."
+            placeholder={t('explorerSearchPlaceholder')}
             className="w-full pl-8 pr-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500"
           />
         </div>
@@ -401,20 +404,20 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
                 ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 font-medium'
                 : 'hover:bg-slate-200/60 dark:hover:bg-slate-800'
             }`}
-            title="탐색한 빈 하위 폴더 숨기기"
+            title={t('explorerHideEmptyTitle')}
           >
             <EyeOff className="w-3 h-3" />
-            <span>빈 폴더 숨기기</span>
+            <span>{t('explorerHideEmpty')}</span>
           </button>
 
           <button
             type="button"
             onClick={handleRefresh}
             className="inline-flex items-center gap-1 px-1.5 py-1 rounded hover:bg-slate-200/60 dark:hover:bg-slate-800 cursor-pointer"
-            title="폴더 새로고침"
+            title={t('explorerRefreshTitle')}
           >
             <RefreshCw className="w-3 h-3" />
-            <span>새로고침</span>
+            <span>{t('explorerRefresh')}</span>
           </button>
         </div>
 
@@ -424,7 +427,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
             const payload = buildDirPayload({ path: rootDirPath }, settings);
             applyDragTransfer(e, payload, rootDirPath);
           }}
-          title={`현재 폴더: ${rootDirPath}\n(터미널로 드래그 가능)`}
+          title={t('explorerCurrentDirTitle', { path: rootDirPath })}
           className="px-1.5 py-1 rounded bg-slate-100 dark:bg-slate-800/70 text-[11px] font-mono text-slate-600 dark:text-slate-400 truncate cursor-grab"
         >
           {rootDirPath}
@@ -433,7 +436,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
 
       {truncatedDirs.size > 0 && (
         <div className="mx-2 mt-2 p-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-[11px] text-amber-800 dark:text-amber-300">
-          항목이 500개를 초과하는 폴더가 있습니다. 상단 검색창으로 파일명을 필터링하세요.
+          {t('explorerTruncatedWarning')}
         </div>
       )}
 
@@ -441,7 +444,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         <div className="m-3 p-3 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300 space-y-2">
           <div className="flex items-center gap-1.5 font-medium">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>탐색기를 불러올 수 없습니다</span>
+            <span>{t('explorerLoadErrorTitle')}</span>
           </div>
           <p className="leading-relaxed opacity-90">{errorMsg}</p>
           {errorCode === 'FILE_ACCESS_DENIED' && (
@@ -450,7 +453,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
               onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_EXTENSION_SETTINGS' })}
               className="w-full py-1.5 px-2 rounded bg-red-600 hover:bg-red-700 text-white font-medium text-xs cursor-pointer"
             >
-              확장기능 설정 열기
+              {t('openExtensionSettings')}
             </button>
           )}
         </div>

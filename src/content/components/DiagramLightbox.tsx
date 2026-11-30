@@ -1,15 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, RotateCcw, X } from 'lucide-react';
+import type { Translator } from '../../shared/i18n';
 
 interface DiagramLightboxProps {
   title: string;
   svg: string;
+  t: Translator;
   onClose: () => void;
 }
 
 export const DiagramLightbox: React.FC<DiagramLightboxProps> = ({
   title,
   svg,
+  t,
   onClose,
 }) => {
   const [scale, setScale] = useState(1);
@@ -56,14 +59,14 @@ export const DiagramLightbox: React.FC<DiagramLightboxProps> = ({
     >
       <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900/95 border-b border-slate-700 text-slate-200 text-xs">
         <span className="font-medium">
-          {title} ({Math.round(scale * 100)}%) — 드래그하여 이동, 휠로 확대/축소
+          {t('lightboxSubtitle', { title, percent: Math.round(scale * 100) })}
         </span>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setScale((s) => Math.max(0.25, +(s - 0.2).toFixed(2)))}
             className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer"
-            title="축소"
+            title={t('zoomOutTitle')}
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -71,7 +74,7 @@ export const DiagramLightbox: React.FC<DiagramLightboxProps> = ({
             type="button"
             onClick={() => setScale((s) => Math.min(5, +(s + 0.2).toFixed(2)))}
             className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer"
-            title="확대"
+            title={t('zoomInTitle')}
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -82,7 +85,7 @@ export const DiagramLightbox: React.FC<DiagramLightboxProps> = ({
               setOffset({ x: 0, y: 0 });
             }}
             className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer"
-            title="초기화 (100%)"
+            title={t('zoomResetTitle')}
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>100%</span>
@@ -91,7 +94,7 @@ export const DiagramLightbox: React.FC<DiagramLightboxProps> = ({
             type="button"
             onClick={onClose}
             className="ml-2 p-1.5 rounded bg-slate-800 hover:bg-red-900/70 border border-slate-700 cursor-pointer"
-            title="닫기 (Esc)"
+            title={t('lightboxCloseTitle')}
           >
             <X className="w-3.5 h-3.5" />
           </button>

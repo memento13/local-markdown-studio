@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Local Markdown Studio"
+  },
+  "extDescription": {
+    "message": "Visor Markdown GFM, Mermaid y PlantUML 100% local con explorador de carpetas y arrastrar y soltar para Terminal/Ghostty en macOS."
+  }
+}

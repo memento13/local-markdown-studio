@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -13,6 +13,7 @@ import type {
   FileAccessResponse,
   ThemeMode,
 } from '../shared/types';
+import { createTranslator, resolveLocale } from '../shared/i18n';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -23,6 +24,13 @@ import {
 export const PopupApp: React.FC = () => {
   const [settings, setSettings] = useState<ExtensionSettings>(DEFAULT_SETTINGS);
   const [fileAccessAllowed, setFileAccessAllowed] = useState<boolean | null>(null);
+
+  const locale = useMemo(() => resolveLocale(settings.language), [settings.language]);
+  const t = useMemo(() => createTranslator(locale), [locale]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   useEffect(() => {
     loadSettings().then((loaded) => {
@@ -54,7 +62,7 @@ export const PopupApp: React.FC = () => {
         <div>
           <h1 className="text-sm font-bold">Local Markdown Studio</h1>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            100% 로컬 GFM · Mermaid 뷰어
+            {t('popupSubtitle')}
           </p>
         </div>
         <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-500">
@@ -73,13 +81,15 @@ export const PopupApp: React.FC = () => {
           {fileAccessAllowed === false ? (
             <>
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>파일 URL 액세스 비활성</span>
+              <span>{t('popupFileAccessOff')}</span>
             </>
           ) : (
             <>
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>
-                파일 URL 액세스 {fileAccessAllowed === true ? '허용됨' : '확인 중'}
+                {fileAccessAllowed === true
+                  ? t('popupFileAccessOn')
+                  : t('popupFileAccessChecking')}
               </span>
             </>
           )}
@@ -91,20 +101,26 @@ export const PopupApp: React.FC = () => {
             className="mt-2 w-full inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-amber-600 hover:bg-amber-700 text-white font-medium cursor-pointer"
           >
             <ExternalLink className="w-3 h-3" />
-            <span>파일 URL 액세스 켜기</span>
+            <span>{t('popupEnableFileAccess')}</span>
           </button>
         )}
       </div>
 
       <div className="space-y-1.5">
-        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">테마</div>
+        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          {t('popupThemeLabel')}
+        </div>
         <div className="grid grid-cols-3 gap-1.5">
           {(
             [
               { id: 'system', label: 'System', icon: Monitor },
               { id: 'light', label: 'Light', icon: Sun },
               { id: 'dark', label: 'Dark', icon: Moon },
-            ] as Array<{ id: ThemeMode; label: string; icon: React.ComponentType<{ className?: string }> }>
+            ] as Array<{
+              id: ThemeMode;
+              label: string;
+              icon: React.ComponentType<{ className?: string }>;
+            }>
           ).map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -129,7 +145,7 @@ export const PopupApp: React.FC = () => {
         className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium cursor-pointer"
       >
         <Settings className="w-3.5 h-3.5" />
-        <span>드래그 포맷 및 상세 설정 열기</span>
+        <span>{t('popupOpenOptions')}</span>
       </button>
     </div>
   );

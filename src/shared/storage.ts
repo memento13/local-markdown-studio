@@ -5,6 +5,7 @@ import type {
   ResolvedTheme,
   ThemeMode,
 } from './types';
+import type { TranslationKey } from './i18n';
 
 export const DEFAULT_EXCLUDE_PATTERNS: string[] = [
   '.git',
@@ -19,6 +20,7 @@ export const DEFAULT_EXCLUDE_PATTERNS: string[] = [
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   theme: 'system',
+  language: 'auto',
   escapeMode: 'quote',
   appendTrailingSpace: true,
   tocTemplate: '{escapedPath} # {heading}',
@@ -33,8 +35,8 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
 
 export interface TemplatePreset {
   id: Exclude<PresetId, 'custom'>;
-  label: string;
-  description: string;
+  labelKey: TranslationKey;
+  descriptionKey: TranslationKey;
   escapeMode: EscapeMode;
   tocTemplate: string;
   fileTemplate: string;
@@ -44,8 +46,8 @@ export interface TemplatePreset {
 export const TEMPLATE_PRESETS: TemplatePreset[] = [
   {
     id: 'default',
-    label: '기본 (Terminal / Ghostty)',
-    description: "쉘 안전 따옴표 경로 + 목차 주석 ('/Users/dev/docs/spec.md' # 제목)",
+    labelKey: 'presetDefaultLabel',
+    descriptionKey: 'presetDefaultDesc',
     escapeMode: 'quote',
     tocTemplate: '{escapedPath} # {heading}',
     fileTemplate: '{escapedPath}',
@@ -53,8 +55,8 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
   },
   {
     id: 'ai-cli',
-    label: 'AI CLI (Claude Code / Gemini CLI)',
-    description: '멘션 형식 경로 (@/Users/dev/docs/spec.md) — 공백은 백슬래시 이스케이프',
+    labelKey: 'presetAiCliLabel',
+    descriptionKey: 'presetAiCliDesc',
     escapeMode: 'backslash',
     tocTemplate: '@{escapedPath} #{slug}',
     fileTemplate: '@{escapedPath}',
@@ -90,6 +92,7 @@ function normalizeSettings(raw: Partial<ExtensionSettings> | undefined): Extensi
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
+    language: raw?.language ?? DEFAULT_SETTINGS.language,
     excludePatterns: Array.isArray(raw?.excludePatterns)
       ? raw.excludePatterns
       : [...DEFAULT_SETTINGS.excludePatterns],

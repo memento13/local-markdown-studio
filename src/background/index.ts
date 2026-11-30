@@ -3,6 +3,8 @@ import type {
   DirectoryListResponse,
   FileAccessResponse,
 } from '../shared/types';
+import { createTranslator, resolveLocale } from '../shared/i18n';
+import { loadSettings } from '../shared/storage';
 import { parseChromeDirectoryHtml } from './fileDirectoryParser';
 
 const TRUNCATION_THRESHOLD = 500;
@@ -104,6 +106,9 @@ async function fetchDirectoryHtml(dirUrl: string): Promise<string> {
 }
 
 async function handleListDirectory(dirUrl: string): Promise<DirectoryListResponse> {
+  const settings = await loadSettings();
+  const t = createTranslator(resolveLocale(settings.language));
+
   const allowed = await isFileAccessAllowed();
   if (!allowed) {
     return {
@@ -111,7 +116,7 @@ async function handleListDirectory(dirUrl: string): Promise<DirectoryListRespons
       entries: [],
       totalCount: 0,
       error: 'FILE_ACCESS_DENIED',
-      message: '크롬 확장기능 설정에서 "파일 URL에 대한 액세스 허용"을 켜주세요.',
+      message: t('bgFileAccessDenied'),
     };
   }
 
@@ -124,7 +129,7 @@ async function handleListDirectory(dirUrl: string): Promise<DirectoryListRespons
       entries: [],
       totalCount: 0,
       error: 'INVALID_URL',
-      message: '유효하지 않은 디렉터리 URL입니다.',
+      message: t('bgInvalidDirUrl'),
     };
   }
 
@@ -134,7 +139,7 @@ async function handleListDirectory(dirUrl: string): Promise<DirectoryListRespons
       entries: [],
       totalCount: 0,
       error: 'INVALID_URL',
-      message: '로컬 file:// 경로만 디렉터리 탐색이 가능합니다.',
+      message: t('bgFileSchemeOnly'),
     };
   }
 
@@ -157,7 +162,7 @@ async function handleListDirectory(dirUrl: string): Promise<DirectoryListRespons
       entries: [],
       totalCount: 0,
       error: 'FETCH_FAILED',
-      message: err instanceof Error ? err.message : '디렉터리 조회 중 오류가 발생했습니다.',
+      message: err instanceof Error ? err.message : t('bgFetchError'),
     };
   }
 }

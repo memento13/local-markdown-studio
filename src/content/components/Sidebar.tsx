@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FolderTree, ListTree, Terminal } from 'lucide-react';
+import type { Translator } from '../../shared/i18n';
 import type { ExtensionSettings, SidebarTab } from '../../shared/types';
 import type { SectionNode } from '../parser/sectionGrouper';
 import { ExplorerTab } from './ExplorerTab';
@@ -17,6 +18,7 @@ interface SidebarProps {
   settings: ExtensionSettings;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   shadowRoot: ShadowRoot | null;
+  t: Translator;
   onWidthPreview: (width: number) => void;
   onWidthCommit: (width: number) => void;
   onTabChange: (tab: SidebarTab) => void;
@@ -38,6 +40,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   settings,
   scrollContainerRef,
   shadowRoot,
+  t,
   onWidthPreview,
   onWidthCommit,
   onTabChange,
@@ -90,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <ListTree className="w-3.5 h-3.5" />
-          <span>목차</span>
+          <span>{t('tabToc')}</span>
         </button>
 
         <button
@@ -103,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <FolderTree className="w-3.5 h-3.5" />
-          <span>폴더 탐색기</span>
+          <span>{t('tabExplorer')}</span>
         </button>
       </div>
 
@@ -117,6 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             settings={settings}
             scrollContainerRef={scrollContainerRef}
             shadowRoot={shadowRoot}
+            t={t}
             onSelectHeading={onSelectHeading}
             onActiveHeadingChange={onActiveHeadingChange}
           />
@@ -125,6 +129,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             currentFileUrl={currentFileUrl}
             currentFilePath={currentFilePath}
             settings={settings}
+            t={t}
             onUpdateSettings={onUpdateSettings}
             onFileAccessDenied={onFileAccessDenied}
           />
@@ -133,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="px-3 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/90 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
         <Terminal className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-        <span className="truncate">Terminal / Ghostty로 드래그하여 경로 입력</span>
+        <span className="truncate">{t('dragToTerminalHint')}</span>
       </div>
 
       <div
@@ -141,7 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           e.preventDefault();
           setResizing(true);
         }}
-        title="드래그하여 사이드바 너비 조절 (220px ~ 500px)"
+        title={t('resizeSidebarTitle')}
         className={`absolute top-0 right-0 w-1.5 h-full cursor-col-resize transition-colors hover:bg-sky-400/60 ${
           resizing ? 'bg-sky-500/80' : ''
         }`}

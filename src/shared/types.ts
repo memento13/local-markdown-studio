@@ -4,8 +4,22 @@ export type EscapeMode = 'quote' | 'backslash' | 'raw';
 export type PresetId = 'default' | 'ai-cli' | 'custom';
 export type SidebarTab = 'toc' | 'explorer';
 
+export type SupportedLocale =
+  | 'en'
+  | 'ko'
+  | 'de'
+  | 'ro'
+  | 'es'
+  | 'hy'
+  | 'hi'
+  | 'ja'
+  | 'fi';
+
+export type LanguageSetting = 'auto' | SupportedLocale;
+
 export interface ExtensionSettings {
   theme: ThemeMode;
+  language: LanguageSetting;
   escapeMode: EscapeMode;
   appendTrailingSpace: boolean;
   tocTemplate: string;

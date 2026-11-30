@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ExternalLink,
   FolderX,
+  Globe,
   Monitor,
   Moon,
   RefreshCw,
@@ -15,8 +16,16 @@ import type {
   EscapeMode,
   ExtensionSettings,
   FileAccessResponse,
+  LanguageSetting,
   ThemeMode,
 } from '../shared/types';
+import {
+  LOCALE_DISPLAY_NAMES,
+  SUPPORTED_LOCALES,
+  createTranslator,
+  getBrowserLanguage,
+  resolveLocale,
+} from '../shared/i18n';
 import {
   DEFAULT_EXCLUDE_PATTERNS,
   DEFAULT_SETTINGS,
@@ -32,12 +41,6 @@ import {
   buildTocPayload,
 } from '../content/utils/dragPayload';
 
-const SAMPLE_FILE_PATH = '/Users/test/내 문서/2026 프로젝트/스펙 (최종).md';
-const SAMPLE_BASE_DIR = '/Users/test/내 문서';
-const SAMPLE_DIR_PATH = '/Users/test/내 문서/2026 프로젝트';
-const SAMPLE_HEADING = '4.2 목차별 접기 기능';
-const SAMPLE_SLUG = '42-목차별-접기-기능';
-
 const TOC_VARS = ['{path}', '{escapedPath}', '{fileName}', '{heading}', '{slug}', '{level}'];
 const FILE_VARS = ['{path}', '{escapedPath}', '{fileName}', '{relativePath}'];
 const DIR_VARS = ['{path}', '{escapedPath}', '{dirName}'];
@@ -47,6 +50,15 @@ export const OptionsApp: React.FC = () => {
   const [excludeText, setExcludeText] = useState(DEFAULT_EXCLUDE_PATTERNS.join('\n'));
   const [fileAccessAllowed, setFileAccessAllowed] = useState<boolean | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const locale = useMemo(() => resolveLocale(settings.language), [settings.language]);
+  const t = useMemo(() => createTranslator(locale), [locale]);
+  const browserLang = useMemo(() => getBrowserLanguage(), []);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t('optionsPageTitle');
+  }, [locale, t]);
 
   const checkFileAccess = useCallback(() => {
     try {
@@ -104,32 +116,38 @@ export const OptionsApp: React.FC = () => {
     update({ excludePatterns: parsed });
   };
 
+  const sampleFilePath = t('sampleFilePath');
+  const sampleBaseDir = t('sampleBaseDir');
+  const sampleDirPath = t('sampleDirPath');
+  const sampleHeading = t('sampleHeading');
+  const sampleSlug = t('sampleSlug');
+
   const previewToc = useMemo(
     () =>
       buildTocPayload(
         {
-          path: SAMPLE_FILE_PATH,
-          heading: SAMPLE_HEADING,
-          slug: SAMPLE_SLUG,
+          path: sampleFilePath,
+          heading: sampleHeading,
+          slug: sampleSlug,
           level: 2,
         },
         settings,
       ),
-    [settings],
+    [sampleFilePath, sampleHeading, sampleSlug, settings],
   );
 
   const previewFile = useMemo(
     () =>
       buildFilePayload(
-        { path: SAMPLE_FILE_PATH, baseDirPath: SAMPLE_BASE_DIR },
+        { path: sampleFilePath, baseDirPath: sampleBaseDir },
         settings,
       ),
-    [settings],
+    [sampleFilePath, sampleBaseDir, settings],
   );
 
   const previewDir = useMemo(
-    () => buildDirPayload({ path: SAMPLE_DIR_PATH }, settings),
-    [settings],
+    () => buildDirPayload({ path: sampleDirPath }, settings),
+    [sampleDirPath, settings],
   );
 
   return (
@@ -137,15 +155,15 @@ export const OptionsApp: React.FC = () => {
       <div className="max-w-3xl mx-auto space-y-6">
         <header className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Local Markdown Studio 설정</h1>
+            <h1 className="text-xl font-bold tracking-tight">{t('optionsHeading')}</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              100% 로컬 GFM·Mermaid 렌더링 및 macOS Terminal / Ghostty 드래그 앤 드롭 포맷
+              {t('optionsSubtitle')}
             </p>
           </div>
           {savedNotice && (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              저장됨
+              {t('savedBadge')}
             </span>
           )}
         </header>
@@ -164,22 +182,26 @@ export const OptionsApp: React.FC = () => {
                 {fileAccessAllowed === false ? (
                   <>
                     <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                    <span>로컬 파일 URL 액세스 권한이 꺼져 있습니다</span>
+                    <span>{t('fileAccessDisabledTitle')}</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>
-                      파일 URL 액세스 상태:{' '}
-                      {fileAccessAllowed === true ? '활성화됨' : '확인 중...'}
+                      {t('fileAccessStatusPrefix')}{' '}
+                      {fileAccessAllowed === true
+                        ? t('fileAccessEnabled')
+                        : t('fileAccessChecking')}
                     </span>
                   </>
                 )}
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                로컬 <code className="font-mono">.md</code> 파일 열람 및 폴더 탐색기를 사용하려면
-                확장기능 상세 페이지에서 <strong>"파일 URL에 대한 액세스 허용"</strong> 스위치를 켜야
-                합니다.
+                {t('fileAccessOptionsDescBefore')}
+                <code className="font-mono">.md</code>
+                {t('fileAccessOptionsDescMid')}
+                <strong>{t('fileAccessPermissionName')}</strong>
+                {t('fileAccessOptionsDescAfter')}
               </p>
             </div>
 
@@ -190,7 +212,7 @@ export const OptionsApp: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>확장기능 설정 열기</span>
+                <span>{t('openExtensionSettings')}</span>
               </button>
               <button
                 type="button"
@@ -198,51 +220,81 @@ export const OptionsApp: React.FC = () => {
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>다시 확인</span>
+                <span>{t('recheck')}</span>
               </button>
             </div>
           </div>
         </section>
 
-        {/* Theme Section */}
-        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-          <h2 className="text-sm font-semibold">테마 (본문 · 사이드바 · Mermaid 일괄 동기화)</h2>
-          <div className="grid grid-cols-3 gap-2.5">
-            {(
-              [
-                { id: 'system', label: 'System (OS 연동)', icon: Monitor },
-                { id: 'light', label: 'Light', icon: Sun },
-                { id: 'dark', label: 'Dark', icon: Moon },
-              ] as Array<{ id: ThemeMode; label: string; icon: React.ComponentType<{ className?: string }> }>
-            ).map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => update({ theme: id })}
-                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
-                  settings.theme === id
-                    ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+        {/* Language & Theme */}
+        <div className="grid sm:grid-cols-2 gap-4">
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <Globe className="w-4 h-4 text-sky-500" />
+              <h2 className="text-sm font-semibold">{t('languageSectionTitle')}</h2>
+            </div>
+            <select
+              value={settings.language}
+              onChange={(e) => update({ language: e.target.value as LanguageSetting })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100"
+            >
+              <option value="auto">
+                {t('languageAutoLabel', { lang: browserLang })}
+              </option>
+              {SUPPORTED_LOCALES.map((code) => (
+                <option key={code} value={code}>
+                  {LOCALE_DISPLAY_NAMES[code]} ({code})
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              {t('languageHint')}
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+            <h2 className="text-sm font-semibold">{t('themeSectionTitle')}</h2>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'system', label: t('themeSystemLabel'), icon: Monitor },
+                  { id: 'light', label: t('themeLightLabel'), icon: Sun },
+                  { id: 'dark', label: t('themeDarkLabel'), icon: Moon },
+                ] as Array<{
+                  id: ThemeMode;
+                  label: string;
+                  icon: React.ComponentType<{ className?: string }>;
+                }>
+              ).map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => update({ theme: id })}
+                  className={`flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                    settings.theme === id
+                      ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span className="truncate max-w-full">{label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
 
         {/* Drag & Drop Section */}
         <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-5">
           <div className="flex items-center gap-2">
             <Terminal className="w-4 h-4 text-sky-500" />
-            <h2 className="text-sm font-semibold">macOS Terminal / Ghostty 드래그 앤 드롭 포맷</h2>
+            <h2 className="text-sm font-semibold">{t('dndSectionTitle')}</h2>
           </div>
 
           {/* Presets */}
           <div className="space-y-2">
             <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-              프리셋 선택
+              {t('presetSelectLabel')}
             </label>
             <div className="grid sm:grid-cols-2 gap-2.5">
               {TEMPLATE_PRESETS.map((preset) => (
@@ -256,9 +308,9 @@ export const OptionsApp: React.FC = () => {
                       : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <div className="text-xs font-semibold">{preset.label}</div>
+                  <div className="text-xs font-semibold">{t(preset.labelKey)}</div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                    {preset.description}
+                    {t(preset.descriptionKey)}
                   </div>
                 </button>
               ))}
@@ -268,14 +320,14 @@ export const OptionsApp: React.FC = () => {
           {/* Shell escaping */}
           <div className="space-y-2">
             <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
-              쉘 경로 이스케이핑 ({`{escapedPath}`})
+              {t('shellEscapingLabel', { escapedPath: '{escapedPath}' })}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { id: 'quote', label: "자동 따옴표 ('...')" },
-                  { id: 'backslash', label: '백슬래시 (\\ )' },
-                  { id: 'raw', label: '원본 유지' },
+                  { id: 'quote', label: t('escapeQuote') },
+                  { id: 'backslash', label: t('escapeBackslash') },
+                  { id: 'raw', label: t('escapeRaw') },
                 ] as Array<{ id: EscapeMode; label: string }>
               ).map((opt) => (
                 <button
@@ -300,7 +352,7 @@ export const OptionsApp: React.FC = () => {
                 onChange={(e) => update({ appendTrailingSpace: e.target.checked })}
                 className="rounded accent-sky-600"
               />
-              <span>드롭 텍스트 끝에 공백 1칸 추가 (바로 추가 인자 입력 가능)</span>
+              <span>{t('appendTrailingSpaceLabel')}</span>
             </label>
           </div>
 
@@ -308,7 +360,7 @@ export const OptionsApp: React.FC = () => {
           <div className="space-y-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium">목차 (TOC) 항목 템플릿</label>
+                <label className="text-xs font-medium">{t('tocTemplateLabel')}</label>
                 <div className="flex flex-wrap gap-1">
                   {TOC_VARS.map((v) => (
                     <button
@@ -332,7 +384,7 @@ export const OptionsApp: React.FC = () => {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium">탐색기 파일 항목 템플릿</label>
+                <label className="text-xs font-medium">{t('fileTemplateLabel')}</label>
                 <div className="flex flex-wrap gap-1">
                   {FILE_VARS.map((v) => (
                     <button
@@ -356,7 +408,7 @@ export const OptionsApp: React.FC = () => {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium">탐색기 폴더 항목 템플릿</label>
+                <label className="text-xs font-medium">{t('dirTemplateLabel')}</label>
                 <div className="flex flex-wrap gap-1">
                   {DIR_VARS.map((v) => (
                     <button
@@ -382,19 +434,19 @@ export const OptionsApp: React.FC = () => {
           {/* Live Preview */}
           <div className="rounded-lg bg-slate-900 text-slate-100 p-3.5 space-y-2 text-xs font-mono">
             <div className="text-[11px] font-sans font-medium text-sky-400">
-              실시간 미리보기 (샘플 경로: {SAMPLE_FILE_PATH})
+              {t('livePreviewTitle', { path: sampleFilePath })}
             </div>
             <div className="space-y-1.5">
               <div>
-                <span className="text-slate-400">목차 드롭: </span>
+                <span className="text-slate-400">{t('previewTocLabel')}</span>
                 <span className="text-emerald-300 break-all">{JSON.stringify(previewToc)}</span>
               </div>
               <div>
-                <span className="text-slate-400">파일 드롭: </span>
+                <span className="text-slate-400">{t('previewFileLabel')}</span>
                 <span className="text-emerald-300 break-all">{JSON.stringify(previewFile)}</span>
               </div>
               <div>
-                <span className="text-slate-400">폴더 드롭: </span>
+                <span className="text-slate-400">{t('previewDirLabel')}</span>
                 <span className="text-emerald-300 break-all">{JSON.stringify(previewDir)}</span>
               </div>
             </div>
@@ -406,7 +458,7 @@ export const OptionsApp: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <FolderX className="w-4 h-4 text-amber-500" />
-              <h2 className="text-sm font-semibold">폴더 탐색기 제외 패턴</h2>
+              <h2 className="text-sm font-semibold">{t('excludeSectionTitle')}</h2>
             </div>
             <button
               type="button"
@@ -417,12 +469,11 @@ export const OptionsApp: React.FC = () => {
               className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-[11px] hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>기본값 복원</span>
+              <span>{t('resetDefaults')}</span>
             </button>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            줄바꿈 또는 쉼표로 구분하여 탐색기에서 제외할 폴더명/패턴을 지정합니다 (`*` 와일드카드
-            지원).
+            {t('excludeSectionHelp')}
           </p>
           <textarea
             rows={4}
@@ -439,7 +490,7 @@ export const OptionsApp: React.FC = () => {
               onChange={(e) => update({ hideEmptyDirs: e.target.checked })}
               className="rounded accent-sky-600"
             />
-            <span>탐색한 빈 하위 폴더 숨기기 기본 활성화</span>
+            <span>{t('hideEmptyDirsDefaultLabel')}</span>
           </label>
         </section>
       </div>

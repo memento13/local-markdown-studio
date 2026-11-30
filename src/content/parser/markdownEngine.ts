@@ -50,7 +50,16 @@ function collectHeadingText(tokens: Token[], openIndex: number): string {
   return inlineToken.content;
 }
 
-export function renderMarkdownToHtml(markdown: string, baseUrl: string): string {
+export interface RenderMarkdownOptions {
+  copyLabel?: string;
+}
+
+export function renderMarkdownToHtml(
+  markdown: string,
+  baseUrl: string,
+  options: RenderMarkdownOptions = {},
+): string {
+  const copyLabel = options.copyLabel ?? 'Copy';
   const seenSlugs = new Map<string, number>();
   let mermaidCounter = 0;
   let plantumlCounter = 0;
@@ -119,7 +128,7 @@ export function renderMarkdownToHtml(markdown: string, baseUrl: string): string 
       `<div class="lms-code-block">` +
       `<div class="lms-code-header">` +
       `<span class="lms-code-lang">${escapeHtmlText(displayLang)}</span>` +
-      `<button type="button" class="lms-copy-code-btn" data-code="${encodedCode}">복사</button>` +
+      `<button type="button" class="lms-copy-code-btn" data-code="${encodedCode}">${escapeHtmlText(copyLabel)}</button>` +
       `</div>` +
       `<pre><code class="hljs language-${escapeHtmlAttr(displayLang)}">${highlighted}</code></pre>` +
       `</div>\n`

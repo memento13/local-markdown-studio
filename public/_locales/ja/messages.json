@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Local Markdown Studio"
+  },
+  "extDescription": {
+    "message": "100%ローカルで動作するGFM・Mermaid・PlantUML対応Markdownビューアー。フォルダー検索とmacOS Terminal/Ghosttyへのドラッグ＆ドロップ対応。"
+  }
+}

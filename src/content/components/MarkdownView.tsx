@@ -1,5 +1,7 @@
 import React, { useCallback } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import type { Translator } from '../../shared/i18n';
+import type { SupportedLocale } from '../../shared/types';
 import type { ContentChunk, GroupedDocument, SectionNode } from '../parser/sectionGrouper';
 import { copyTextToClipboard } from '../utils/pathUtils';
 import { MermaidBlock } from './MermaidBlock';
@@ -10,6 +12,8 @@ interface MarkdownViewProps {
   isDark: boolean;
   shadowRoot: ShadowRoot | null;
   collapsedIds: Set<string>;
+  locale: SupportedLocale;
+  t: Translator;
   onToggleCollapse: (id: string) => void;
   onNavigateAnchor: (targetId: string) => void;
 }
@@ -18,7 +22,9 @@ const ChunkList: React.FC<{
   chunks: ContentChunk[];
   isDark: boolean;
   shadowRoot: ShadowRoot | null;
-}> = ({ chunks, isDark, shadowRoot }) => {
+  locale: SupportedLocale;
+  t: Translator;
+}> = ({ chunks, isDark, shadowRoot, locale, t }) => {
   return (
     <>
       {chunks.map((chunk, idx) =>
@@ -29,12 +35,16 @@ const ChunkList: React.FC<{
             code={chunk.code}
             isDark={isDark}
             shadowRoot={shadowRoot}
+            locale={locale}
+            t={t}
           />
         ) : chunk.type === 'plantuml' ? (
           <PlantUmlBlock
             key={`${chunk.id}-${idx}`}
             code={chunk.code}
             isDark={isDark}
+            locale={locale}
+            t={t}
           />
         ) : (
           <div
@@ -52,6 +62,8 @@ interface SectionViewProps {
   isDark: boolean;
   shadowRoot: ShadowRoot | null;
   collapsedIds: Set<string>;
+  locale: SupportedLocale;
+  t: Translator;
   onToggleCollapse: (id: string) => void;
 }
 
@@ -60,6 +72,8 @@ const SectionView: React.FC<SectionViewProps> = ({
   isDark,
   shadowRoot,
   collapsedIds,
+  locale,
+  t,
   onToggleCollapse,
 }) => {
   const isCollapsed = collapsedIds.has(node.id);
@@ -72,7 +86,7 @@ const SectionView: React.FC<SectionViewProps> = ({
           type="button"
           onClick={() => onToggleCollapse(node.id)}
           aria-expanded={!isCollapsed}
-          title={isCollapsed ? '섹션 펼치기' : '섹션 접기'}
+          title={isCollapsed ? t('expandSectionTitle') : t('collapseSectionTitle')}
           className={`lms-heading-fold-btn ${isCollapsed ? 'is-collapsed' : ''}`}
         >
           {isCollapsed ? (
@@ -95,14 +109,20 @@ const SectionView: React.FC<SectionViewProps> = ({
             onClick={() => onToggleCollapse(node.id)}
             className="shrink-0 inline-flex items-center gap-1 rounded-full border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/60 px-2.5 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/70 transition-colors cursor-pointer"
           >
-            {node.totalBlockCount}개 블록 숨김
+            {t('hiddenBlocksBadge', { count: node.totalBlockCount })}
           </button>
         )}
       </div>
 
       {!isCollapsed && (
         <div className="lms-section-body">
-          <ChunkList chunks={node.chunks} isDark={isDark} shadowRoot={shadowRoot} />
+          <ChunkList
+            chunks={node.chunks}
+            isDark={isDark}
+            shadowRoot={shadowRoot}
+            locale={locale}
+            t={t}
+          />
           {node.children.map((child) => (
             <SectionView
               key={child.id}
@@ -110,6 +130,8 @@ const SectionView: React.FC<SectionViewProps> = ({
               isDark={isDark}
               shadowRoot={shadowRoot}
               collapsedIds={collapsedIds}
+              locale={locale}
+              t={t}
               onToggleCollapse={onToggleCollapse}
             />
           ))}
@@ -124,6 +146,8 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
   isDark,
   shadowRoot,
   collapsedIds,
+  locale,
+  t,
   onToggleCollapse,
   onNavigateAnchor,
 }) => {
@@ -144,10 +168,9 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
         }
         const ok = await copyTextToClipboard(decoded);
         if (ok) {
-          const prev = copyBtn.textContent;
-          copyBtn.textContent = '복사됨';
+          copyBtn.textContent = t('copied');
           setTimeout(() => {
-            copyBtn.textContent = prev || '복사';
+            copyBtn.textContent = t('copy');
           }, 1400);
         }
         return;
@@ -163,7 +186,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
         }
       }
     },
-    [onNavigateAnchor],
+    [onNavigateAnchor, t],
   );
 
   return (
@@ -171,7 +194,13 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
       onClick={handleContainerClick}
       className="markdown-body max-w-[920px] mx-auto px-10 py-8 pb-24"
     >
-      <ChunkList chunks={doc.preamble} isDark={isDark} shadowRoot={shadowRoot} />
+      <ChunkList
+        chunks={doc.preamble}
+        isDark={isDark}
+        shadowRoot={shadowRoot}
+        locale={locale}
+        t={t}
+      />
       {doc.sections.map((section) => (
         <SectionView
           key={section.id}
@@ -179,6 +208,8 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
           isDark={isDark}
           shadowRoot={shadowRoot}
           collapsedIds={collapsedIds}
+          locale={locale}
+          t={t}
           onToggleCollapse={onToggleCollapse}
         />
       ))}

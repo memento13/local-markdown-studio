@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Maximize2 } from 'lucide-react';
+import type { Translator } from '../../shared/i18n';
+import type { SupportedLocale } from '../../shared/types';
 import { renderMermaid } from '../parser/mermaidRunner';
 import { DiagramLightbox } from './DiagramLightbox';
 
@@ -8,6 +10,8 @@ interface MermaidBlockProps {
   code: string;
   isDark: boolean;
   shadowRoot: ShadowRoot | null;
+  locale: SupportedLocale;
+  t: Translator;
 }
 
 export const MermaidBlock: React.FC<MermaidBlockProps> = ({
@@ -15,6 +19,8 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
   code,
   isDark,
   shadowRoot,
+  locale,
+  t,
 }) => {
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +32,7 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
     setLoading(true);
     setError(null);
 
-    renderMermaid(id, code, isDark, shadowRoot).then((result) => {
+    renderMermaid(id, code, isDark, shadowRoot, locale).then((result) => {
       if (cancelled) return;
       setLoading(false);
       if (result.ok) {
@@ -40,12 +46,12 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [id, code, isDark, shadowRoot]);
+  }, [id, code, isDark, shadowRoot, locale]);
 
   if (loading) {
     return (
       <div className="my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-        Mermaid 다이어그램 렌더링 중...
+        {t('mermaidRendering')}
       </div>
     );
   }
@@ -55,7 +61,7 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
       <div className="my-4 rounded-lg border border-red-300 dark:border-red-800 bg-red-50/80 dark:bg-red-950/30 overflow-hidden">
         <div className="flex items-center gap-2 px-3 py-2 border-b border-red-200 dark:border-red-800/80 bg-red-100/70 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs font-medium">
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>Mermaid 렌더링 오류 (원본 폴백)</span>
+          <span>{t('mermaidErrorTitle')}</span>
         </div>
         {error && (
           <div className="px-3 py-2 text-xs text-red-700 dark:text-red-300 font-mono whitespace-pre-wrap border-b border-red-200/70 dark:border-red-800/50">
@@ -75,11 +81,11 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          title="확대 및 이동 보기"
+          title={t('zoomActionTitle')}
           className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity hover:text-sky-600 dark:hover:text-sky-400 shadow-sm cursor-pointer"
         >
           <Maximize2 className="w-3.5 h-3.5" />
-          <span>확대</span>
+          <span>{t('zoomAction')}</span>
         </button>
 
         <div
@@ -91,8 +97,9 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
 
       {modalOpen && (
         <DiagramLightbox
-          title="Mermaid 다이어그램"
+          title={t('mermaidModalTitle')}
           svg={svg}
+          t={t}
           onClose={() => setModalOpen(false)}
         />
       )}

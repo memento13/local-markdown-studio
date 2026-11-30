@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Local Markdown Studio"
+  },
+  "extDescription": {
+    "message": "100 % paikallinen GFM-, Mermaid- ja PlantUML-Markdown-katselin kansioselaimella sekä macOS Terminal/Ghostty -vedä ja pudota -tuella."
+  }
+}

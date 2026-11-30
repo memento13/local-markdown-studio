@@ -1,4 +1,6 @@
 import mermaid from 'mermaid';
+import type { SupportedLocale } from '../../shared/types';
+import { resolveLocale, translate } from '../../shared/i18n';
 
 export type MermaidRenderResult =
   | { ok: true; svg: string }
@@ -34,18 +36,19 @@ export function renderMermaid(
   code: string,
   isDark: boolean,
   _shadowRoot?: ShadowRoot | null,
+  locale: SupportedLocale = resolveLocale('auto'),
 ): Promise<MermaidRenderResult> {
   const task = renderQueue.then(async (): Promise<MermaidRenderResult> => {
     ensureMermaidConfig(isDark);
 
     const trimmed = code.trim();
     if (!trimmed) {
-      return { ok: false, error: 'Mermaid 코드 블록이 비어 있습니다.' };
+      return { ok: false, error: translate(locale, 'mermaidEmptyError') };
     }
 
     const mountTarget = document.body ?? document.documentElement;
     if (!mountTarget) {
-      return { ok: false, error: '문서 루트를 찾을 수 없습니다.' };
+      return { ok: false, error: translate(locale, 'mermaidNoRootError') };
     }
 
     const tempContainer = document.createElement('div');
@@ -74,7 +77,7 @@ export function renderMermaid(
           ? err.message
           : typeof err === 'string'
             ? err
-            : 'Mermaid 구문 파싱 오류가 발생했습니다.';
+            : translate(locale, 'mermaidParseError');
       return { ok: false, error: message };
     } finally {
       tempContainer.remove();

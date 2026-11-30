@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Local Markdown Studio",
+  "name": "__MSG_extName__",
   "version": "0.1.0",
-  "description": "100% 로컬 GFM·Mermaid 마크다운 뷰어 및 macOS Terminal/Ghostty 드래그 앤 드롭 지원",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "permissions": ["storage", "offscreen"],
   "host_permissions": ["file:///*"],
   "icons": {
@@ -12,7 +13,7 @@
   },
   "action": {
     "default_popup": "src/popup/index.html",
-    "default_title": "Local Markdown Studio"
+    "default_title": "__MSG_extName__"
   },
   "options_page": "src/options/index.html",
   "background": {

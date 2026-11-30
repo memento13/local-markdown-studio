@@ -1,4 +1,6 @@
 import DOMPurify from 'dompurify';
+import type { SupportedLocale } from '../../shared/types';
+import { resolveLocale, translate } from '../../shared/i18n';
 
 export type PlantUmlRenderResult =
   | { ok: true; svg: string }
@@ -37,7 +39,10 @@ export function normalizePlantUmlSource(code: string): string {
   return `@startuml\n${trimmed}\n@enduml`;
 }
 
-export function extractPlantUmlErrorFromSvg(svg: string): string | null {
+export function extractPlantUmlErrorFromSvg(
+  svg: string,
+  locale: SupportedLocale = resolveLocale('auto'),
+): string | null {
   const isErrorBanner =
     (svg.includes('fill="#33FF02"') && svg.includes('PlantUML version')) ||
     (svg.includes('[From ') && svg.includes('Syntax Error?'));
@@ -56,7 +61,7 @@ export function extractPlantUmlErrorFromSvg(svg: string): string | null {
     .filter((t) => t.length > 0 && !t.startsWith('PlantUML version'));
 
   if (texts.length === 0) {
-    return 'PlantUML 구문 오류가 발생했습니다.';
+    return translate(locale, 'plantumlSyntaxError');
   }
 
   const lineInfo = texts.find((t) => /^\[From /i.test(t));
@@ -78,7 +83,7 @@ function resolveVizGlobal(mod: unknown): unknown {
   return g.Viz ?? record?.default ?? mod;
 }
 
-async function loadPlantUmlEngine(): Promise<PlantUmlEngine> {
+async function loadPlantUmlEngine(locale: SupportedLocale): Promise<PlantUmlEngine> {
   if (!enginePromise) {
     enginePromise = (async () => {
       const g = globalThis as Record<string, unknown>;
@@ -90,7 +95,7 @@ async function loadPlantUmlEngine(): Promise<PlantUmlEngine> {
           _ok: () => void,
           err: (msg: string) => void,
         ) => {
-          err(`오프라인 모드에서는 외부 라이브러리(${url})를 로드할 수 없습니다.`);
+          err(translate(locale, 'plantumlOfflineStdlibError', { url }));
         };
       }
 
@@ -124,14 +129,15 @@ async function loadPlantUmlEngine(): Promise<PlantUmlEngine> {
 export async function renderPlantUml(
   code: string,
   isDark: boolean,
+  locale: SupportedLocale = resolveLocale('auto'),
 ): Promise<PlantUmlRenderResult> {
   const normalized = normalizePlantUmlSource(code);
   if (!normalized) {
-    return { ok: false, error: 'PlantUML 코드 블록이 비어 있습니다.' };
+    return { ok: false, error: translate(locale, 'plantumlEmptyError') };
   }
 
   try {
-    const engine = await loadPlantUmlEngine();
+    const engine = await loadPlantUmlEngine(locale);
     const lines = normalized.split(/\r?\n/);
 
     const rawSvg = await new Promise<string>((resolve, reject) => {
@@ -139,7 +145,7 @@ export async function renderPlantUml(
       const timer = setTimeout(() => {
         if (!settled) {
           settled = true;
-          reject(new Error('PlantUML 렌더링 시간이 초과되었습니다.'));
+          reject(new Error(translate(locale, 'plantumlTimeoutError')));
         }
       }, 20000);
 
@@ -156,7 +162,7 @@ export async function renderPlantUml(
             if (settled) return;
             settled = true;
             clearTimeout(timer);
-            reject(new Error(message || 'PlantUML 구문 오류가 발생했습니다.'));
+            reject(new Error(message || translate(locale, 'plantumlSyntaxError')));
           },
           { dark: isDark, maxSvgSize: 8192 },
         );
@@ -169,7 +175,7 @@ export async function renderPlantUml(
       }
     });
 
-    const syntaxError = extractPlantUmlErrorFromSvg(rawSvg);
+    const syntaxError = extractPlantUmlErrorFromSvg(rawSvg, locale);
     if (syntaxError) {
       return { ok: false, error: syntaxError };
     }
@@ -180,7 +186,7 @@ export async function renderPlantUml(
     });
 
     if (!sanitizedSvg || !sanitizedSvg.includes('<svg')) {
-      return { ok: false, error: 'PlantUML SVG 출력이 비어 있습니다.' };
+      return { ok: false, error: translate(locale, 'plantumlEmptySvgError') };
     }
 
     return { ok: true, svg: sanitizedSvg };
@@ -190,7 +196,7 @@ export async function renderPlantUml(
         ? err.message
         : typeof err === 'string'
           ? err
-          : 'PlantUML 렌더링 중 오류가 발생했습니다.';
+          : translate(locale, 'plantumlRenderError');
     return { ok: false, error: message };
   }
 }

@@ -21,6 +21,7 @@ import type {
   ResolvedTheme,
   ThemeMode,
 } from '../../shared/types';
+import { createTranslator, resolveLocale } from '../../shared/i18n';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -68,6 +69,9 @@ export const App: React.FC<AppProps> = ({
   const [showFileAccessBanner, setShowFileAccessBanner] = useState(false);
   const [copiedPath, setCopiedPath] = useState(false);
 
+  const locale = useMemo(() => resolveLocale(settings.language), [settings.language]);
+  const t = useMemo(() => createTranslator(locale), [locale]);
+
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isLocalFile = documentUrl.startsWith('file://');
   const currentFilePath = useMemo(() => fileUrlToOsPath(documentUrl), [documentUrl]);
@@ -77,10 +81,11 @@ export const App: React.FC<AppProps> = ({
     [documentUrl],
   );
 
+  const copyLabel = t('copy');
   const groupedDoc = useMemo(() => {
-    const html = renderMarkdownToHtml(rawMarkdown, documentUrl);
+    const html = renderMarkdownToHtml(rawMarkdown, documentUrl, { copyLabel });
     return groupHtmlIntoSections(html);
-  }, [rawMarkdown, documentUrl]);
+  }, [rawMarkdown, documentUrl, copyLabel]);
 
   const headingAncestorMap = useMemo(() => {
     const map = new Map<string, string[]>();
@@ -220,6 +225,7 @@ export const App: React.FC<AppProps> = ({
 
   return (
     <div
+      lang={locale}
       className={`lms-root ${isDark ? 'dark' : ''} fixed inset-0 flex flex-col bg-white dark:bg-[#0d1117] text-slate-900 dark:text-slate-100`}
     >
       {/* Top Toolbar */}
@@ -228,7 +234,7 @@ export const App: React.FC<AppProps> = ({
           <button
             type="button"
             onClick={() => handleUpdateSettings({ sidebarOpen: !settings.sidebarOpen })}
-            title="사이드바 토글 (Cmd+B)"
+            title={t('sidebarToggleTitle')}
             className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
           >
             {settings.sidebarOpen ? (
@@ -245,13 +251,13 @@ export const App: React.FC<AppProps> = ({
             <button
               type="button"
               onClick={handleCopyCurrentFilePath}
-              title={`경로 복사: ${currentFilePath}`}
+              title={t('copyPathTitle', { path: currentFilePath })}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
             >
               {copiedPath ? (
                 <>
                   <Check className="w-3 h-3 text-emerald-500" />
-                  <span className="text-emerald-600 dark:text-emerald-400">복사됨</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">{t('copied')}</span>
                 </>
               ) : (
                 <>
@@ -270,35 +276,35 @@ export const App: React.FC<AppProps> = ({
             <button
               type="button"
               onClick={handleExpandAll}
-              title="모든 섹션 펼치기"
+              title={t('expandAllTitle')}
               className="inline-flex items-center gap-1 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
             >
               <ChevronsUpDown className="w-3.5 h-3.5" />
-              <span>전체 펼침</span>
+              <span>{t('expandAll')}</span>
             </button>
             <button
               type="button"
               onClick={handleCollapseFromH2}
-              title="H2 이하 섹션 접기"
+              title={t('collapseH2Title')}
               className="px-2 py-1 border-l border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
             >
-              H2 접기
+              {t('collapseH2')}
             </button>
             <button
               type="button"
               onClick={handleCollapseAll}
-              title="모든 섹션 접기"
+              title={t('collapseAllTitle')}
               className="inline-flex items-center gap-1 px-2 py-1 border-l border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
             >
               <ChevronsDownUp className="w-3.5 h-3.5" />
-              <span>전체 접기</span>
+              <span>{t('collapseAll')}</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => setShowRaw((v) => !v)}
-            title={showRaw ? '렌더링 뷰 보기' : '마크다운 원본 보기'}
+            title={showRaw ? t('showRenderedTitle') : t('showRawTitle')}
             className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md border text-xs font-medium cursor-pointer transition-colors ${
               showRaw
                 ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300'
@@ -306,13 +312,15 @@ export const App: React.FC<AppProps> = ({
             }`}
           >
             {showRaw ? <FileCode className="w-3.5 h-3.5" /> : <Code2 className="w-3.5 h-3.5" />}
-            <span className="hidden md:inline">{showRaw ? '렌더링' : '원본'}</span>
+            <span className="hidden md:inline">
+              {showRaw ? t('renderedLabel') : t('rawLabel')}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={cycleTheme}
-            title={`테마 전환 (현재: ${settings.theme})`}
+            title={t('themeToggleTitle', { theme: settings.theme })}
             className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs cursor-pointer"
           >
             {settings.theme === 'system' ? (
@@ -328,7 +336,7 @@ export const App: React.FC<AppProps> = ({
           <button
             type="button"
             onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_PAGE' })}
-            title="설정 열기"
+            title={t('openSettingsTitle')}
             className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
           >
             <Settings className="w-4 h-4" />
@@ -342,8 +350,9 @@ export const App: React.FC<AppProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
             <span className="truncate">
-              로컬 폴더 탐색기를 사용하려면 크롬 확장기능 설정에서{' '}
-              <strong>"파일 URL에 대한 액세스 허용"</strong>을 활성화해주세요.
+              {t('fileAccessBannerBefore')}
+              <strong>{t('fileAccessPermissionName')}</strong>
+              {t('fileAccessBannerAfter')}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -352,13 +361,13 @@ export const App: React.FC<AppProps> = ({
               onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_EXTENSION_SETTINGS' })}
               className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-medium cursor-pointer"
             >
-              설정 페이지 열기
+              {t('openExtensionSettings')}
             </button>
             <button
               type="button"
               onClick={() => setShowFileAccessBanner(false)}
               className="p-1 rounded hover:bg-amber-200/60 dark:hover:bg-amber-900/50 cursor-pointer"
-              title="닫기"
+              title={t('close')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -380,6 +389,7 @@ export const App: React.FC<AppProps> = ({
           settings={settings}
           scrollContainerRef={scrollContainerRef}
           shadowRoot={shadowRoot}
+          t={t}
           onWidthPreview={setSidebarWidth}
           onWidthCommit={(w) => handleUpdateSettings({ sidebarWidth: w })}
           onTabChange={(tab) => handleUpdateSettings({ activeTab: tab })}
@@ -403,6 +413,8 @@ export const App: React.FC<AppProps> = ({
               isDark={isDark}
               shadowRoot={shadowRoot}
               collapsedIds={collapsedIds}
+              locale={locale}
+              t={t}
               onToggleCollapse={handleToggleCollapse}
               onNavigateAnchor={handleNavigateHeading}
             />
