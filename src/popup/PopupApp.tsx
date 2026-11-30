@@ -24,6 +24,10 @@ import {
 export const PopupApp: React.FC = () => {
   const [settings, setSettings] = useState<ExtensionSettings>(DEFAULT_SETTINGS);
   const [fileAccessAllowed, setFileAccessAllowed] = useState<boolean | null>(null);
+  const appVersion =
+    typeof chrome !== 'undefined' && chrome.runtime?.getManifest
+      ? chrome.runtime.getManifest().version
+      : '1.0.0';
 
   const locale = useMemo(() => resolveLocale(settings.language), [settings.language]);
   const t = useMemo(() => createTranslator(locale), [locale]);
@@ -66,7 +70,7 @@ export const PopupApp: React.FC = () => {
           </p>
         </div>
         <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-500">
-          v0.1.0
+          v{appVersion}
         </span>
       </div>
 
