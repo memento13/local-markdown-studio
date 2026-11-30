@@ -1,0 +1,299 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:host {
+  all: initial;
+  display: block;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Helvetica, Arial, sans-serif;
+  color: #1f2328;
+}
+
+.lms-root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Helvetica, Arial, sans-serif;
+}
+
+/* Override github-markdown-css default outer padding/bg */
+.lms-root .markdown-body {
+  background-color: transparent !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  word-wrap: break-word;
+}
+
+.lms-root.dark .markdown-body {
+  color: #e6edf3;
+}
+
+/* Task lists */
+.lms-root .markdown-body ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.4em;
+}
+
+.lms-root .markdown-body .task-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.lms-root .markdown-body .task-list-item-checkbox {
+  margin-top: 0.38em;
+  accent-color: #2563eb;
+}
+
+/* Code blocks with header & copy button */
+.lms-root .lms-code-block {
+  margin: 1rem 0;
+  border-radius: 8px;
+  border: 1px solid #d0d7de;
+  overflow: hidden;
+  background: #f6f8fa;
+}
+
+.lms-root.dark .lms-code-block {
+  border-color: #30363d;
+  background: #161b22;
+}
+
+.lms-root .lms-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: #eef2f6;
+  border-bottom: 1px solid #d0d7de;
+  font-size: 12px;
+  color: #57606a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.lms-root.dark .lms-code-header {
+  background: #1f242c;
+  border-bottom-color: #30363d;
+  color: #8b949e;
+}
+
+.lms-root .lms-code-lang {
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.lms-root .lms-copy-code-btn {
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  color: #24292f;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.lms-root .lms-copy-code-btn:hover {
+  background: #f3f4f6;
+}
+
+.lms-root.dark .lms-copy-code-btn {
+  border-color: #30363d;
+  background: #21262d;
+  color: #c9d1d9;
+}
+
+.lms-root.dark .lms-copy-code-btn:hover {
+  background: #30363d;
+}
+
+.lms-root .lms-code-block pre {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 14px 16px !important;
+  overflow-x: auto;
+}
+
+.lms-root .lms-code-block pre code {
+  background: transparent !important;
+  padding: 0 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.5px;
+}
+
+/* GitHub Alerts */
+.lms-root .markdown-alert {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid #d0d7de;
+  border-radius: 0 6px 6px 0;
+  background: #f6f8fa;
+}
+
+.lms-root.dark .markdown-alert {
+  background: #161b22;
+}
+
+.lms-root .markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.lms-root .markdown-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 0.35rem;
+}
+
+.lms-root .markdown-alert-title svg {
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.lms-root .markdown-alert-note {
+  border-left-color: #0969da;
+}
+.lms-root .markdown-alert-note .markdown-alert-title {
+  color: #0969da;
+}
+.lms-root.dark .markdown-alert-note {
+  border-left-color: #4493f8;
+}
+.lms-root.dark .markdown-alert-note .markdown-alert-title {
+  color: #4493f8;
+}
+
+.lms-root .markdown-alert-tip {
+  border-left-color: #1a7f37;
+}
+.lms-root .markdown-alert-tip .markdown-alert-title {
+  color: #1a7f37;
+}
+.lms-root.dark .markdown-alert-tip {
+  border-left-color: #3fb950;
+}
+.lms-root.dark .markdown-alert-tip .markdown-alert-title {
+  color: #3fb950;
+}
+
+.lms-root .markdown-alert-important {
+  border-left-color: #8250df;
+}
+.lms-root .markdown-alert-important .markdown-alert-title {
+  color: #8250df;
+}
+.lms-root.dark .markdown-alert-important {
+  border-left-color: #ab7df8;
+}
+.lms-root.dark .markdown-alert-important .markdown-alert-title {
+  color: #ab7df8;
+}
+
+.lms-root .markdown-alert-warning {
+  border-left-color: #9a6700;
+}
+.lms-root .markdown-alert-warning .markdown-alert-title {
+  color: #9a6700;
+}
+.lms-root.dark .markdown-alert-warning {
+  border-left-color: #d29922;
+}
+.lms-root.dark .markdown-alert-warning .markdown-alert-title {
+  color: #d29922;
+}
+
+.lms-root .markdown-alert-caution {
+  border-left-color: #cf222e;
+}
+.lms-root .markdown-alert-caution .markdown-alert-title {
+  color: #cf222e;
+}
+.lms-root.dark .markdown-alert-caution {
+  border-left-color: #f85149;
+}
+.lms-root.dark .markdown-alert-caution .markdown-alert-title {
+  color: #f85149;
+}
+
+/* Heading section fold controls */
+.lms-heading-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.lms-heading-fold-btn {
+  position: absolute;
+  left: -26px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: #656d76;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.lms-heading-row:hover .lms-heading-fold-btn,
+.lms-heading-fold-btn.is-collapsed,
+.lms-heading-fold-btn:focus-visible {
+  opacity: 1;
+}
+
+.lms-heading-fold-btn:hover {
+  background: rgba(148, 163, 184, 0.2);
+  color: #0969da;
+}
+
+.lms-root.dark .lms-heading-fold-btn {
+  color: #8b949e;
+}
+
+.lms-root.dark .lms-heading-fold-btn:hover {
+  background: rgba(148, 163, 184, 0.16);
+  color: #58a6ff;
+}
+
+.lms-heading-content {
+  flex: 1;
+  min-width: 0;
+  scroll-margin-top: 72px;
+}
+
+/* Mermaid SVG sizing */
+.lms-mermaid-svg svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+/* Custom thin scrollbars inside Shadow DOM */
+.lms-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.lms-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lms-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.3);
+  border-radius: 9999px;
+}
+
+.lms-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.5);
+}

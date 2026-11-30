@@ -1,0 +1,54 @@
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type ResolvedTheme = 'light' | 'dark';
+export type EscapeMode = 'quote' | 'backslash' | 'raw';
+export type PresetId = 'default' | 'ai-cli' | 'custom';
+export type SidebarTab = 'toc' | 'explorer';
+
+export interface ExtensionSettings {
+  theme: ThemeMode;
+  escapeMode: EscapeMode;
+  appendTrailingSpace: boolean;
+  tocTemplate: string;
+  fileTemplate: string;
+  dirTemplate: string;
+  excludePatterns: string[];
+  hideEmptyDirs: boolean;
+  sidebarWidth: number;
+  sidebarOpen: boolean;
+  activeTab: SidebarTab;
+}
+
+export interface DirectoryEntry {
+  name: string;
+  url: string;
+  path: string;
+  isDir: boolean;
+  size: number;
+  isMarkdown: boolean;
+}
+
+export type DirectoryErrorCode =
+  | 'FILE_ACCESS_DENIED'
+  | 'FETCH_FAILED'
+  | 'INVALID_URL'
+  | 'UNKNOWN_ERROR';
+
+export interface DirectoryListResponse {
+  ok: boolean;
+  entries: DirectoryEntry[];
+  totalCount: number;
+  truncatedWarning?: boolean;
+  error?: DirectoryErrorCode | string;
+  message?: string;
+}
+
+export interface FileAccessResponse {
+  allowed: boolean;
+  extensionId: string;
+}
+
+export type BackgroundMessage =
+  | { type: 'LIST_DIRECTORY'; dirUrl: string }
+  | { type: 'CHECK_FILE_ACCESS' }
+  | { type: 'OPEN_EXTENSION_SETTINGS' }
+  | { type: 'OPEN_OPTIONS_PAGE' };

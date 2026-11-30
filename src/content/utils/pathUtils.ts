@@ -1,0 +1,145 @@
+import type { EscapeMode } from '../../shared/types';
+
+/**
+ * Replaces CR/LF newlines with spaces to prevent accidental Enter execution
+ * when dragging text into Terminal.app or Ghostty.
+ */
+export function sanitizeSingleLine(text: string): string {
+  return text.replace(/[\r\n]+/g, ' ').trim();
+}
+
+/**
+ * Converts a `file://` URL to a decoded OS filesystem path.
+ * Preserves Korean characters, spaces, and parentheses cleanly.
+ */
+export function fileUrlToOsPath(urlString: string): string {
+  try {
+    const parsed = new URL(urlString);
+    if (parsed.protocol !== 'file:') {
+      return decodeURIComponent(parsed.pathname);
+    }
+    let decoded = decodeURIComponent(parsed.pathname);
+    if (decoded.length > 1 && decoded.endsWith('/')) {
+      decoded = decoded.slice(0, -1);
+    }
+    return decoded || '/';
+  } catch {
+    const stripped = urlString.replace(/^file:\/\//i, '');
+    try {
+      const decoded = decodeURIComponent(stripped);
+      return decoded.length > 1 && decoded.endsWith('/') ? decoded.slice(0, -1) : decoded;
+    } catch {
+      return stripped;
+    }
+  }
+}
+
+/**
+ * Returns the parent directory `file://.../` URL for a file or directory URL.
+ */
+export function getParentDirUrl(fileUrl: string): string {
+  try {
+    const parsed = new URL(fileUrl);
+    const pathname = parsed.pathname;
+    if (pathname.endsWith('/')) {
+      parsed.search = '';
+      parsed.hash = '';
+      return parsed.toString();
+    }
+    const lastSlash = pathname.lastIndexOf('/');
+    parsed.pathname = lastSlash >= 0 ? pathname.slice(0, lastSlash + 1) : '/';
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    const idx = fileUrl.lastIndexOf('/');
+    return idx >= 0 ? fileUrl.slice(0, idx + 1) : fileUrl;
+  }
+}
+
+export function getFileName(osPath: string): string {
+  const normalized = osPath.replace(/\/+$/, '');
+  const idx = normalized.lastIndexOf('/');
+  return idx >= 0 ? normalized.slice(idx + 1) : normalized;
+}
+
+export function getDirName(osPath: string): string {
+  return getFileName(osPath) || '/';
+}
+
+export function getRelativePath(baseDirPath: string, targetPath: string): string {
+  const base = baseDirPath.replace(/\/+$/, '');
+  const target = targetPath.replace(/\/+$/, '');
+  if (!base || base === '/') {
+    return target.replace(/^\/+/, '');
+  }
+  const prefix = `${base}/`;
+  if (target.startsWith(prefix)) {
+    return target.slice(prefix.length);
+  }
+  return getFileName(target);
+}
+
+/**
+ * Formats an OS path safely for POSIX shells (zsh/bash in Terminal.app / Ghostty).
+ */
+export function escapeShellPath(osPath: string, mode: EscapeMode): string {
+  const clean = sanitizeSingleLine(osPath);
+  if (mode === 'raw') {
+    return clean;
+  }
+  if (mode === 'quote') {
+    return `'${clean.replace(/'/g, "'\\''")}'`;
+  }
+  // backslash mode: only escape shell-special characters
+  return clean.replace(/([\s'"\\()[\]{}$`!&;|<>?*~#])/g, '\\$1');
+}
+
+/**
+ * Generates GitHub-compatible heading slugs supporting Unicode/Korean text
+ * and deterministic deduplication (`heading`, `heading-1`, `heading-2`).
+ */
+export function slugifyHeading(text: string, seen?: Map<string, number>): string {
+  const base = text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || 'section';
+
+  if (!seen) return base;
+
+  const count = seen.get(base) ?? 0;
+  seen.set(base, count + 1);
+  return count === 0 ? base : `${base}-${count}`;
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below for restricted file:// contexts
+    }
+  }
+  if (typeof document === 'undefined') return false;
+
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.left = '-9999px';
+  textarea.style.top = '-9999px';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    textarea.remove();
+  }
+}
