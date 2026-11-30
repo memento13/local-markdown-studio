@@ -81,7 +81,7 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
       <div className="my-4 rounded-lg border border-red-300 dark:border-red-800 bg-red-50/80 dark:bg-red-950/30 overflow-hidden">
         <div className="flex items-center gap-2 px-3 py-2 border-b border-red-200 dark:border-red-800/80 bg-red-100/70 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs font-medium">
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>Mermaid 문법 오류 (폴백 표시)</span>
+          <span>Mermaid 렌더링 오류 (원본 폴백)</span>
         </div>
         {error && (
           <div className="px-3 py-2 text-xs text-red-700 dark:text-red-300 font-mono whitespace-pre-wrap border-b border-red-200/70 dark:border-red-800/50">

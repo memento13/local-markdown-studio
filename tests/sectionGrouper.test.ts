@@ -1,9 +1,11 @@
+import mermaid from 'mermaid';
 import { describe, expect, it } from 'vitest';
 import { renderMarkdownToHtml } from '../src/content/parser/markdownEngine';
 import {
   collectAllSectionIds,
   collectSectionIdsFromLevel,
   groupHtmlIntoSections,
+  type SectionNode,
 } from '../src/content/parser/sectionGrouper';
 
 describe('markdownEngine & sectionGrouper', () => {
@@ -76,5 +78,70 @@ const x: number = 1;
     const html = renderMarkdownToHtml(md, 'file:///Users/test/docs/spec.md');
     expect(html).toContain('src="file:///Users/test/docs/assets/arch.png"');
     expect(html).toContain('href="file:///Users/test/docs/sub/api.md"');
+  });
+
+  it('extracts all 6 QA Mermaid blocks cleanly with 5 valid and 1 invalid syntax', async () => {
+    const md = [
+      '## 3. Mermaid',
+      '```mermaid',
+      'flowchart LR',
+      '  User[Chrome File Tab] --> Content[Shadow DOM Viewer]',
+      '  Content --> TOC[TOC / Explorer]',
+      '  TOC -->|text/plain DnD| Terminal[Terminal / Ghostty]',
+      '```',
+      '```mermaid',
+      'sequenceDiagram',
+      '  participant C as Content Script',
+      '  participant B as Service Worker',
+      '  C->>B: LIST_DIRECTORY(file:///docs/)',
+      '  B-->>C: DirectoryEntry[]',
+      '```',
+      '```mermaid',
+      'stateDiagram-v2',
+      '  [*] --> Expanded',
+      '  Expanded --> Collapsed: Click Fold',
+      '  Collapsed --> Expanded: Click TOC or Fold',
+      '```',
+      '```mermaid',
+      'classDiagram',
+      '  class SectionNode {',
+      '    +string id',
+      '    +number level',
+      '    +SectionNode[] children',
+      '  }',
+      '```',
+      '```mermaid',
+      'pie title Local Rendering',
+      '  "Markdown-it" : 45',
+      '  "Mermaid" : 35',
+      '  "Explorer" : 20',
+      '```',
+      '```mermaid',
+      'graph TD',
+      '  A --> --> BrokenSyntax(((',
+      '```',
+    ].join('\n');
+
+    const html = renderMarkdownToHtml(md, 'file:///Users/test/qa-samples/%EC%8A%A4%ED%8E%99%20(%EC%B5%9C%EC%A2%85).md');
+    const grouped = groupHtmlIntoSections(html);
+
+    const mermaidCodes: string[] = [];
+    const visit = (nodes: SectionNode[]) => {
+      for (const node of nodes) {
+        for (const chunk of node.chunks) {
+          if (chunk.type === 'mermaid') mermaidCodes.push(chunk.code);
+        }
+        visit(node.children);
+      }
+    };
+    visit(grouped.sections);
+
+    expect(mermaidCodes).toHaveLength(6);
+
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true });
+    for (let i = 0; i < 5; i++) {
+      await expect(mermaid.parse(mermaidCodes[i].trim())).resolves.toBeTruthy();
+    }
+    await expect(mermaid.parse(mermaidCodes[5].trim())).rejects.toThrow();
   });
 });

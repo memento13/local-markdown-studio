@@ -409,9 +409,6 @@ export const App: React.FC<AppProps> = ({
           )}
         </main>
       </div>
-
-      {/* Hidden scratch container inside ShadowRoot for Mermaid SVG rendering */}
-      <div className="lms-mermaid-scratch" aria-hidden="true" />
     </div>
   );
 };

@@ -24,14 +24,16 @@ function ensureMermaidConfig(isDark: boolean): void {
 }
 
 /**
- * Renders a Mermaid diagram offline inside a ShadowRoot-scoped temporary container
- * so Mermaid's generated `<style>` tags apply correctly without leaking outside Shadow DOM.
+ * Renders a Mermaid diagram offline using a temporary offscreen Light DOM host
+ * (required because Mermaid v12 renderers query SVG elements via `document`/D3
+ * which cannot reach inside a ShadowRoot). The resulting `<svg>` embeds its own
+ * scoped `<style>` and is injected cleanly into Shadow DOM afterward.
  */
 export function renderMermaid(
   diagramId: string,
   code: string,
   isDark: boolean,
-  shadowRoot: ShadowRoot | null,
+  _shadowRoot?: ShadowRoot | null,
 ): Promise<MermaidRenderResult> {
   const task = renderQueue.then(async (): Promise<MermaidRenderResult> => {
     ensureMermaidConfig(isDark);
@@ -41,16 +43,22 @@ export function renderMermaid(
       return { ok: false, error: 'Mermaid 코드 블록이 비어 있습니다.' };
     }
 
-    const mountTarget: HTMLElement =
-      (shadowRoot?.querySelector('.lms-mermaid-scratch') as HTMLElement | null) ??
-      document.body;
+    const mountTarget = document.body ?? document.documentElement;
+    if (!mountTarget) {
+      return { ok: false, error: '문서 루트를 찾을 수 없습니다.' };
+    }
 
     const tempContainer = document.createElement('div');
-    tempContainer.style.position = 'fixed';
-    tempContainer.style.left = '-99999px';
-    tempContainer.style.top = '-99999px';
-    tempContainer.style.visibility = 'hidden';
-    tempContainer.style.pointerEvents = 'none';
+    Object.assign(tempContainer.style, {
+      position: 'fixed',
+      left: '-99999px',
+      top: '0',
+      width: '1200px',
+      opacity: '0',
+      pointerEvents: 'none',
+      fontFamily:
+        '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Helvetica, Arial, sans-serif',
+    });
     mountTarget.appendChild(tempContainer);
 
     renderCounter += 1;
@@ -70,11 +78,8 @@ export function renderMermaid(
       return { ok: false, error: message };
     } finally {
       tempContainer.remove();
-      // Remove any orphan error element Mermaid might have appended to document.body
-      const orphan = document.getElementById(`d${uniqueId}`) || document.getElementById(uniqueId);
-      if (orphan && !shadowRoot?.contains(orphan)) {
-        orphan.remove();
-      }
+      document.getElementById(`d${uniqueId}`)?.remove();
+      document.getElementById(uniqueId)?.remove();
     }
   });
 
