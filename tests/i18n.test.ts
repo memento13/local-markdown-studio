@@ -59,9 +59,9 @@ describe('i18n', () => {
 
   it('interpolates parameters cleanly', () => {
     const t = createTranslator('en');
-    expect(t('hiddenBlocksBadge', { count: 4 })).toBe('4 blocks hidden');
+    expect(t('copyPathTitle', { path: '/tmp/a.md' })).toBe('Copy path: /tmp/a.md');
 
     const tKo = createTranslator('ko');
-    expect(tKo('hiddenBlocksBadge', { count: 4 })).toBe('4개 블록 숨김');
+    expect(tKo('copyPathTitle', { path: '/tmp/a.md' })).toBe('경로 복사: /tmp/a.md');
   });
 });

@@ -36,7 +36,6 @@ export const de: TranslationMessages = {
 
   expandSectionTitle: 'Abschnitt ausklappen',
   collapseSectionTitle: 'Abschnitt einklappen',
-  hiddenBlocksBadge: '{count} Blöcke ausgeblendet',
 
   explorerLocalOnly:
     'Der Ordner-Explorer ist für lokale file://-Markdown-Dateien verfügbar.',

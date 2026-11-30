@@ -36,7 +36,6 @@ export const ja: TranslationMessages = {
 
   expandSectionTitle: 'セクションを展開',
   collapseSectionTitle: 'セクションを折りたたむ',
-  hiddenBlocksBadge: '{count} ブロックを非表示',
 
   explorerLocalOnly:
     'フォルダーエクスプローラーはローカルの file:// Markdown ファイルで利用できます。',

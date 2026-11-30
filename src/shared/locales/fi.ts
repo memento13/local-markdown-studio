@@ -36,7 +36,6 @@ export const fi: TranslationMessages = {
 
   expandSectionTitle: 'Laajenna osio',
   collapseSectionTitle: 'Tiivistä osio',
-  hiddenBlocksBadge: '{count} lohkoa piilotettu',
 
   explorerLocalOnly:
     'Kansioselain on käytettävissä paikallisille file://-Markdown-tiedostoille.',

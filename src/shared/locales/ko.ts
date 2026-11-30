@@ -36,7 +36,6 @@ export const ko: TranslationMessages = {
 
   expandSectionTitle: '섹션 펼치기',
   collapseSectionTitle: '섹션 접기',
-  hiddenBlocksBadge: '{count}개 블록 숨김',
 
   explorerLocalOnly:
     '폴더 탐색기는 로컬 file:// 마크다운 문서를 열었을 때 사용할 수 있습니다.',

@@ -36,7 +36,6 @@ export const hi: TranslationMessages = {
 
   expandSectionTitle: 'अनुभाग खोलें',
   collapseSectionTitle: 'अनुभाग समेटें',
-  hiddenBlocksBadge: '{count} ब्लॉक छिपे हैं',
 
   explorerLocalOnly:
     'फ़ोल्डर एक्सप्लोरर लोकल file:// मार्कडाउन फ़ाइलों के लिए उपलब्ध है।',

@@ -36,7 +36,6 @@ export const es: TranslationMessages = {
 
   expandSectionTitle: 'Expandir sección',
   collapseSectionTitle: 'Contraer sección',
-  hiddenBlocksBadge: '{count} bloques ocultos',
 
   explorerLocalOnly:
     'El explorador de carpetas está disponible para archivos Markdown locales file://.',

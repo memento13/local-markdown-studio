@@ -102,16 +102,6 @@ const SectionView: React.FC<SectionViewProps> = ({
           className="lms-heading-content"
           dangerouslySetInnerHTML={{ __html: node.headingHtml }}
         />
-
-        {isCollapsed && (
-          <button
-            type="button"
-            onClick={() => onToggleCollapse(node.id)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/60 px-2.5 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/70 transition-colors cursor-pointer"
-          >
-            {t('hiddenBlocksBadge', { count: node.totalBlockCount })}
-          </button>
-        )}
       </div>
 
       {!isCollapsed && (

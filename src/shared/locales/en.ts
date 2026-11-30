@@ -37,7 +37,6 @@ export const en = {
   // Markdown sections
   expandSectionTitle: 'Expand section',
   collapseSectionTitle: 'Collapse section',
-  hiddenBlocksBadge: '{count} blocks hidden',
 
   // Explorer
   explorerLocalOnly:

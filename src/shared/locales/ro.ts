@@ -36,7 +36,6 @@ export const ro: TranslationMessages = {
 
   expandSectionTitle: 'Extinde secțiunea',
   collapseSectionTitle: 'Restrânge secțiunea',
-  hiddenBlocksBadge: '{count} blocuri ascunse',
 
   explorerLocalOnly:
     'Exploratorul de foldere este disponibil pentru fișiere Markdown locale file://.',

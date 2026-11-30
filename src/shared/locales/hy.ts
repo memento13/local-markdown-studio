@@ -36,7 +36,6 @@ export const hy: TranslationMessages = {
 
   expandSectionTitle: 'Բացել բաժինը',
   collapseSectionTitle: 'Ծալել բաժինը',
-  hiddenBlocksBadge: '{count} թաքցված բլոկ',
 
   explorerLocalOnly:
     'Պանակների դիտարկիչը հասանելի է տեղական file:// Markdown ֆայլերի համար։',
