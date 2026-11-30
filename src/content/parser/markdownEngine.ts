@@ -53,6 +53,7 @@ function collectHeadingText(tokens: Token[], openIndex: number): string {
 export function renderMarkdownToHtml(markdown: string, baseUrl: string): string {
   const seenSlugs = new Map<string, number>();
   let mermaidCounter = 0;
+  let plantumlCounter = 0;
 
   const md = new MarkdownIt({
     html: true,
@@ -88,6 +89,14 @@ export function renderMarkdownToHtml(markdown: string, baseUrl: string): string 
       mermaidCounter += 1;
       const mermaidId = `mermaid-${mermaidCounter}`;
       return `<div class="lms-mermaid-placeholder" data-mermaid-id="${mermaidId}" data-mermaid-code="${escapeHtmlAttr(
+        encodeURIComponent(rawCode),
+      )}"></div>\n`;
+    }
+
+    if (lang === 'plantuml' || lang === 'puml') {
+      plantumlCounter += 1;
+      const plantumlId = `plantuml-${plantumlCounter}`;
+      return `<div class="lms-plantuml-placeholder" data-plantuml-id="${plantumlId}" data-plantuml-code="${escapeHtmlAttr(
         encodeURIComponent(rawCode),
       )}"></div>\n`;
     }
@@ -156,6 +165,8 @@ export function renderMarkdownToHtml(markdown: string, baseUrl: string): string 
     ADD_ATTR: [
       'data-mermaid-id',
       'data-mermaid-code',
+      'data-plantuml-id',
+      'data-plantuml-code',
       'data-code',
       'data-heading-level',
       'target',

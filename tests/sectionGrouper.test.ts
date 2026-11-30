@@ -144,4 +144,27 @@ const x: number = 1;
     }
     await expect(mermaid.parse(mermaidCodes[5].trim())).rejects.toThrow();
   });
+
+  it('extracts both plantuml and puml fenced blocks into plantuml chunks', () => {
+    const md = [
+      '# UML',
+      '```plantuml',
+      '@startuml',
+      'A -> B : call',
+      '@enduml',
+      '```',
+      '```puml',
+      'class Foo',
+      '```',
+    ].join('\n');
+
+    const html = renderMarkdownToHtml(md, 'file:///Users/test/docs/uml.md');
+    const grouped = groupHtmlIntoSections(html);
+    expect(grouped.sections).toHaveLength(1);
+    const pumlChunks = grouped.sections[0].chunks.filter((c) => c.type === 'plantuml');
+    expect(pumlChunks).toHaveLength(2);
+    expect(pumlChunks[0].code).toContain('A -> B : call');
+    expect(pumlChunks[1].code).toContain('class Foo');
+    expect(grouped.sections[0].totalBlockCount).toBe(2);
+  });
 });

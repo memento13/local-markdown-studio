@@ -1,6 +1,7 @@
 export type ContentChunk =
   | { type: 'html'; html: string }
-  | { type: 'mermaid'; id: string; code: string };
+  | { type: 'mermaid'; id: string; code: string }
+  | { type: 'plantuml'; id: string; code: string };
 
 export interface SectionNode {
   id: string;
@@ -25,17 +26,27 @@ export interface GroupedDocument {
   flatHeadings: FlatHeading[];
 }
 
+function decodePlaceholderCode(el: Element, attr: string): string {
+  const encoded = el.getAttribute(attr) || '';
+  try {
+    return decodeURIComponent(encoded);
+  } catch {
+    return encoded;
+  }
+}
+
 function appendElementToChunks(chunks: ContentChunk[], el: Element): void {
   if (el.classList.contains('lms-mermaid-placeholder')) {
     const id = el.getAttribute('data-mermaid-id') || `mermaid-${chunks.length + 1}`;
-    const encoded = el.getAttribute('data-mermaid-code') || '';
-    let code = '';
-    try {
-      code = decodeURIComponent(encoded);
-    } catch {
-      code = encoded;
-    }
+    const code = decodePlaceholderCode(el, 'data-mermaid-code');
     chunks.push({ type: 'mermaid', id, code });
+    return;
+  }
+
+  if (el.classList.contains('lms-plantuml-placeholder')) {
+    const id = el.getAttribute('data-plantuml-id') || `plantuml-${chunks.length + 1}`;
+    const code = decodePlaceholderCode(el, 'data-plantuml-code');
+    chunks.push({ type: 'plantuml', id, code });
     return;
   }
 
@@ -51,7 +62,7 @@ function appendElementToChunks(chunks: ContentChunk[], el: Element): void {
 function countDirectBlocks(chunks: ContentChunk[]): number {
   let count = 0;
   for (const chunk of chunks) {
-    if (chunk.type === 'mermaid') {
+    if (chunk.type === 'mermaid' || chunk.type === 'plantuml') {
       count += 1;
     } else if (typeof DOMParser !== 'undefined') {
       const doc = new DOMParser().parseFromString(`<div>${chunk.html}</div>`, 'text/html');

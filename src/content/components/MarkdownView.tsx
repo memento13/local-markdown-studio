@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { ContentChunk, GroupedDocument, SectionNode } from '../parser/sectionGrouper';
 import { copyTextToClipboard } from '../utils/pathUtils';
 import { MermaidBlock } from './MermaidBlock';
+import { PlantUmlBlock } from './PlantUmlBlock';
 
 interface MarkdownViewProps {
   doc: GroupedDocument;
@@ -28,6 +29,12 @@ const ChunkList: React.FC<{
             code={chunk.code}
             isDark={isDark}
             shadowRoot={shadowRoot}
+          />
+        ) : chunk.type === 'plantuml' ? (
+          <PlantUmlBlock
+            key={`${chunk.id}-${idx}`}
+            code={chunk.code}
+            isDark={isDark}
           />
         ) : (
           <div
