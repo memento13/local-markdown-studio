@@ -1,4 +1,5 @@
 node_modules/
 dist/
+cws-release/
 .DS_Store
 *.local
