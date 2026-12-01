@@ -33,6 +33,7 @@ interface FullscreenHudProps {
   t: Translator;
   onToggleToc: () => void;
   onSelectHeading: (id: string) => void;
+  onOpenHeadingInNewTab: (id: string) => void;
   onPrevSection: () => void;
   onNextSection: () => void;
   onZoomIn: () => void;
@@ -59,6 +60,7 @@ export const FullscreenHud: React.FC<FullscreenHudProps> = ({
   t,
   onToggleToc,
   onSelectHeading,
+  onOpenHeadingInNewTab,
   onPrevSection,
   onNextSection,
   onZoomIn,
@@ -245,6 +247,7 @@ export const FullscreenHud: React.FC<FullscreenHudProps> = ({
                   onSelectHeading(id);
                   onToggleToc();
                 }}
+                onOpenHeadingInNewTab={onOpenHeadingInNewTab}
               />
             </div>
           </aside>

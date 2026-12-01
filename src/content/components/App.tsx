@@ -38,10 +38,13 @@ import {
 } from '../parser/sectionGrouper';
 import { buildFilePayload } from '../utils/dragPayload';
 import {
+  buildHeadingTabUrl,
   copyTextToClipboard,
+  extractHeadingIdFromHash,
   fileUrlToOsPath,
   getFileName,
   getParentDirUrl,
+  openUrlInNewTab,
 } from '../utils/pathUtils';
 import { FullscreenHud } from './FullscreenHud';
 import { MarkdownView } from './MarkdownView';
@@ -98,6 +101,7 @@ export const App: React.FC<AppProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const hudTimerRef = useRef<number | null>(null);
   const wasBrowserFullscreenRef = useRef(false);
+  const initialHashHandledRef = useRef(false);
   const isLocalFile = documentUrl.startsWith('file://');
   const currentFilePath = useMemo(() => fileUrlToOsPath(documentUrl), [documentUrl]);
   const currentFileName = useMemo(() => getFileName(currentFilePath), [currentFilePath]);
@@ -122,9 +126,13 @@ export const App: React.FC<AppProps> = ({
 
   useEffect(() => {
     if (groupedDoc.flatHeadings.length > 0 && !activeHeadingId) {
+      const hashTarget = extractHeadingIdFromHash(window.location.hash);
+      if (hashTarget && headingAncestorMap.has(hashTarget)) {
+        return;
+      }
       setActiveHeadingId(groupedDoc.flatHeadings[0].id);
     }
-  }, [groupedDoc.flatHeadings, activeHeadingId]);
+  }, [groupedDoc.flatHeadings, activeHeadingId, headingAncestorMap]);
 
   useEffect(() => {
     loadSettings().then((loaded) => {
@@ -224,7 +232,7 @@ export const App: React.FC<AppProps> = ({
   );
 
   const handleNavigateHeading = useCallback(
-    (targetId: string) => {
+    (targetId: string, scrollBehavior: ScrollBehavior = 'smooth') => {
       const ancestors = headingAncestorMap.get(targetId) || [];
       setCollapsedIds((prev) => {
         const next = new Set(prev);
@@ -238,12 +246,63 @@ export const App: React.FC<AppProps> = ({
         requestAnimationFrame(() => {
           const el = shadowRoot.getElementById(targetId);
           if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            el.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
           }
         });
       });
     },
     [headingAncestorMap, shadowRoot],
+  );
+
+  useEffect(() => {
+    if (initialHashHandledRef.current) return;
+    initialHashHandledRef.current = true;
+    const targetId = extractHeadingIdFromHash(window.location.hash);
+    if (targetId && headingAncestorMap.has(targetId)) {
+      handleNavigateHeading(targetId, 'auto');
+    }
+  }, [headingAncestorMap, handleNavigateHeading]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const targetId = extractHeadingIdFromHash(window.location.hash);
+      if (targetId && headingAncestorMap.has(targetId)) {
+        handleNavigateHeading(targetId, 'smooth');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [headingAncestorMap, handleNavigateHeading]);
+
+  const handleOpenHeadingInNewTab = useCallback(
+    (headingId: string) => {
+      openUrlInNewTab(buildHeadingTabUrl(documentUrl, headingId));
+    },
+    [documentUrl],
+  );
+
+  const handleOpenUrlInNewTab = useCallback((url: string) => {
+    openUrlInNewTab(url);
+  }, []);
+
+  const handleFileAccessDenied = useCallback(() => {
+    setShowFileAccessBanner(true);
+  }, []);
+
+  const sendBackgroundAction = useCallback(
+    (msg: { type: 'OPEN_OPTIONS_PAGE' } | { type: 'OPEN_EXTENSION_SETTINGS' }) => {
+      if (typeof chrome === 'undefined' || !chrome.runtime?.id || !chrome.runtime?.sendMessage) {
+        return;
+      }
+      try {
+        chrome.runtime.sendMessage(msg, () => {
+          void chrome.runtime.lastError;
+        });
+      } catch {
+        // ignore invalidated context
+      }
+    },
+    [],
   );
 
   const navigateSectionDelta = useCallback(
@@ -555,7 +614,7 @@ export const App: React.FC<AppProps> = ({
 
           <button
             type="button"
-            onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_PAGE' })}
+            onClick={() => sendBackgroundAction({ type: 'OPEN_OPTIONS_PAGE' })}
             title={t('openSettingsTitle')}
             className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
           >
@@ -579,7 +638,7 @@ export const App: React.FC<AppProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_EXTENSION_SETTINGS' })}
+              onClick={() => sendBackgroundAction({ type: 'OPEN_EXTENSION_SETTINGS' })}
               className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-medium cursor-pointer"
             >
               {t('openExtensionSettings')}
@@ -613,8 +672,10 @@ export const App: React.FC<AppProps> = ({
             onWidthCommit={(w) => handleUpdateSettings({ sidebarWidth: w })}
             onTabChange={(tab) => handleUpdateSettings({ activeTab: tab })}
             onSelectHeading={handleNavigateHeading}
+            onOpenHeadingInNewTab={handleOpenHeadingInNewTab}
+            onOpenUrlInNewTab={handleOpenUrlInNewTab}
             onUpdateSettings={handleUpdateSettings}
-            onFileAccessDenied={() => setShowFileAccessBanner(true)}
+            onFileAccessDenied={handleFileAccessDenied}
           />
         )}
 
@@ -662,6 +723,7 @@ export const App: React.FC<AppProps> = ({
           t={t}
           onToggleToc={() => setFullscreenTocOpen((v) => !v)}
           onSelectHeading={handleNavigateHeading}
+          onOpenHeadingInNewTab={handleOpenHeadingInNewTab}
           onPrevSection={() => navigateSectionDelta(-1)}
           onNextSection={() => navigateSectionDelta(1)}
           onZoomIn={zoomIn}

@@ -54,6 +54,9 @@ export const de: TranslationMessages = {
   explorerBgNoResponse: 'Keine Antwort vom Hintergrund-Worker erhalten.',
   explorerRequestFailed: 'Verzeichnisanfrage fehlgeschlagen',
   explorerLoadFailed: 'Ordner konnte nicht geladen werden.',
+  explorerContextInvalidated:
+    'Die Erweiterung wurde aktualisiert oder neu geladen. Laden Sie diese Seite neu, um den Explorer wieder zu verbinden.',
+  reloadPage: 'Seite neu laden',
 
   bgFileAccessDenied:
     'Bitte aktivieren Sie „Zugriff auf Datei-URLs zulassen“ in den Chrome-Erweiterungseinstellungen.',

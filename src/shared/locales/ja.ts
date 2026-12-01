@@ -54,6 +54,9 @@ export const ja: TranslationMessages = {
   explorerBgNoResponse: 'バックグラウンドからの応答がありませんでした。',
   explorerRequestFailed: 'ディレクトリの取得に失敗しました',
   explorerLoadFailed: 'フォルダーを読み込めませんでした。',
+  explorerContextInvalidated:
+    '拡張機能が更新または再読み込みされました。ページを再読み込みするとエクスプローラーに再接続できます。',
+  reloadPage: 'ページを再読み込み',
 
   bgFileAccessDenied:
     'Chrome拡張機能設定で「ファイルの URL へのアクセスを許可する」を有効にしてください。',

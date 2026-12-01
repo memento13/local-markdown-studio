@@ -54,6 +54,9 @@ export const ro: TranslationMessages = {
   explorerBgNoResponse: 'Nu s-a primit răspuns de la worker-ul de fundal.',
   explorerRequestFailed: 'Cererea de director a eșuat',
   explorerLoadFailed: 'Folderul nu a putut fi încărcat.',
+  explorerContextInvalidated:
+    'Extensia a fost actualizată sau reîncărcată. Reîmprospătați această pagină pentru a reconecta exploratorul de foldere.',
+  reloadPage: 'Reîmprospătează pagina',
 
   bgFileAccessDenied:
     'Activați „Permiteți accesul la adresele URL de fișiere” în setările extensiei Chrome.',

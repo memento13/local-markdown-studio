@@ -54,6 +54,9 @@ export const ko: TranslationMessages = {
   explorerBgNoResponse: '백그라운드 응답을 받지 못했습니다.',
   explorerRequestFailed: '디렉터리 요청 실패',
   explorerLoadFailed: '폴더를 불러올 수 없습니다.',
+  explorerContextInvalidated:
+    '확장 프로그램이 업데이트되었거나 새로고침되어 연결이 끊어졌습니다. 페이지를 새로고침하면 탐색기가 다시 연결됩니다.',
+  reloadPage: '페이지 새로고침',
 
   bgFileAccessDenied:
     '크롬 확장기능 설정에서 "파일 URL에 대한 액세스 허용"을 켜주세요.',

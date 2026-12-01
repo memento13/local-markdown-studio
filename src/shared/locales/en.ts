@@ -56,6 +56,9 @@ export const en = {
   explorerBgNoResponse: 'Did not receive a response from the background worker.',
   explorerRequestFailed: 'Directory request failed',
   explorerLoadFailed: 'Could not load folder.',
+  explorerContextInvalidated:
+    'The extension was updated or reloaded. Refresh this page to reconnect the folder explorer.',
+  reloadPage: 'Refresh Page',
 
   // Background errors
   bgFileAccessDenied:

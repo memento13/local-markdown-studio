@@ -54,6 +54,9 @@ export const es: TranslationMessages = {
   explorerBgNoResponse: 'No se recibió respuesta del worker en segundo plano.',
   explorerRequestFailed: 'Error en la solicitud de directorio',
   explorerLoadFailed: 'No se pudo cargar la carpeta.',
+  explorerContextInvalidated:
+    'La extensión se actualizó o se recargó. Recargue esta página para volver a conectar el explorador de carpetas.',
+  reloadPage: 'Recargar página',
 
   bgFileAccessDenied:
     'Habilita "Permitir acceso a URL de archivo" en la configuración de la extensión de Chrome.',

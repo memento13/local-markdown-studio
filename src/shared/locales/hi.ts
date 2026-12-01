@@ -54,6 +54,9 @@ export const hi: TranslationMessages = {
   explorerBgNoResponse: 'बैकग्राउंड वर्कर से कोई उत्तर नहीं मिला।',
   explorerRequestFailed: 'निर्देशिका अनुरोध विफल रहा',
   explorerLoadFailed: 'फ़ोल्डर लोड नहीं हो सका।',
+  explorerContextInvalidated:
+    'एक्सटेंशन अपडेट या रीलोड किया गया था। फ़ोल्डर एक्सप्लोरर को फिर से कनेक्ट करने के लिए इस पेज को रीफ़्रेश करें।',
+  reloadPage: 'पेज रीफ़्रेश करें',
 
   bgFileAccessDenied:
     'कृपया Chrome एक्सटेंशन सेटिंग्स में "फ़ाइल URL तक पहुंच की अनुमति दें" चालू करें।',

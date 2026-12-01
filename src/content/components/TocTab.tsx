@@ -13,6 +13,7 @@ interface TocTabProps {
   settings: ExtensionSettings;
   t: Translator;
   onSelectHeading: (id: string) => void;
+  onOpenHeadingInNewTab?: (id: string) => void;
 }
 
 interface TocItemProps {
@@ -26,6 +27,7 @@ interface TocItemProps {
   t: Translator;
   onToggleTocNode: (id: string) => void;
   onSelectHeading: (id: string) => void;
+  onOpenHeadingInNewTab?: (id: string) => void;
   onCopy: (node: SectionNode) => void;
 }
 
@@ -40,6 +42,7 @@ const TocItem: React.FC<TocItemProps> = ({
   t,
   onToggleTocNode,
   onSelectHeading,
+  onOpenHeadingInNewTab,
   onCopy,
 }) => {
   const hasChildren = node.children.length > 0;
@@ -65,7 +68,26 @@ const TocItem: React.FC<TocItemProps> = ({
       <div
         draggable
         onDragStart={handleDragStart}
-        onClick={() => onSelectHeading(node.id)}
+        onMouseDown={(e) => {
+          if (e.button === 1) {
+            e.preventDefault();
+          }
+        }}
+        onAuxClick={(e) => {
+          if (e.button === 1 && onOpenHeadingInNewTab) {
+            e.preventDefault();
+            e.stopPropagation();
+            onOpenHeadingInNewTab(node.id);
+          }
+        }}
+        onClick={(e) => {
+          if ((e.metaKey || e.ctrlKey) && onOpenHeadingInNewTab) {
+            e.preventDefault();
+            onOpenHeadingInNewTab(node.id);
+            return;
+          }
+          onSelectHeading(node.id);
+        }}
         style={{ paddingLeft: `${8 + depth * 12}px` }}
         title={t('tocItemTitle', { heading: node.text })}
         className={`group flex items-center gap-1 pr-2 py-1.5 rounded-md text-xs cursor-pointer select-none transition-colors ${
@@ -77,6 +99,10 @@ const TocItem: React.FC<TocItemProps> = ({
         {hasChildren ? (
           <button
             type="button"
+            onMouseDown={(e) => {
+              if (e.button === 1) e.stopPropagation();
+            }}
+            onAuxClick={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onToggleTocNode(node.id);
@@ -103,6 +129,10 @@ const TocItem: React.FC<TocItemProps> = ({
         <span className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
           <button
             type="button"
+            onMouseDown={(e) => {
+              if (e.button === 1) e.stopPropagation();
+            }}
+            onAuxClick={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onCopy(node);
@@ -135,6 +165,7 @@ const TocItem: React.FC<TocItemProps> = ({
               t={t}
               onToggleTocNode={onToggleTocNode}
               onSelectHeading={onSelectHeading}
+              onOpenHeadingInNewTab={onOpenHeadingInNewTab}
               onCopy={onCopy}
             />
           ))}
@@ -151,6 +182,7 @@ export const TocTab: React.FC<TocTabProps> = ({
   settings,
   t,
   onSelectHeading,
+  onOpenHeadingInNewTab,
 }) => {
   const [collapsedTocIds, setCollapsedTocIds] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -206,6 +238,7 @@ export const TocTab: React.FC<TocTabProps> = ({
           t={t}
           onToggleTocNode={handleToggleTocNode}
           onSelectHeading={onSelectHeading}
+          onOpenHeadingInNewTab={onOpenHeadingInNewTab}
           onCopy={handleCopy}
         />
       ))}

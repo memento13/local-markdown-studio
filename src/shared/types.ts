@@ -47,6 +47,7 @@ export type DirectoryErrorCode =
   | 'FILE_ACCESS_DENIED'
   | 'FETCH_FAILED'
   | 'INVALID_URL'
+  | 'CONTEXT_INVALIDATED'
   | 'UNKNOWN_ERROR';
 
 export interface DirectoryListResponse {
@@ -74,4 +75,5 @@ export type BackgroundMessage =
   | { type: 'CHECK_FILE_ACCESS' }
   | { type: 'OPEN_EXTENSION_SETTINGS' }
   | { type: 'OPEN_OPTIONS_PAGE' }
+  | { type: 'OPEN_IN_NEW_TAB'; url: string; active?: boolean }
   | { type: 'DOWNLOAD_DATA_URL'; dataUrl: string; filename: string; saveAs?: boolean };

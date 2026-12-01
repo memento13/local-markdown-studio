@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildHeadingTabUrl,
   escapeShellPath,
+  extractHeadingIdFromHash,
   fileUrlToOsPath,
   getDirName,
   getFileName,
@@ -50,5 +52,15 @@ describe('pathUtils', () => {
     expect(slugifyHeading('4.2 목차별 접기 기능', seen)).toBe('42-목차별-접기-기능');
     expect(slugifyHeading('API 설계', seen)).toBe('api-설계');
     expect(slugifyHeading('API 설계', seen)).toBe('api-설계-1');
+  });
+
+  it('builds heading tab URLs and extracts decoded heading IDs from hash', () => {
+    expect(buildHeadingTabUrl('file:///Users/dev/spec.md#old-section', 'api-설계')).toBe(
+      'file:///Users/dev/spec.md#api-%EC%84%A4%EA%B3%84',
+    );
+    expect(extractHeadingIdFromHash('#api-%EC%84%A4%EA%B3%84')).toBe('api-설계');
+    expect(extractHeadingIdFromHash('')).toBeNull();
+    expect(extractHeadingIdFromHash('#')).toBeNull();
+    expect(extractHeadingIdFromHash('#%E0%A4%A')).toBe('%E0%A4%A');
   });
 });

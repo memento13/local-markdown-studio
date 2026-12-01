@@ -54,6 +54,9 @@ export const hy: TranslationMessages = {
   explorerBgNoResponse: 'Ֆոնային ծառայությունից պատասխան չի ստացվել։',
   explorerRequestFailed: 'Պանակի հարցումը ձախողվեց',
   explorerLoadFailed: 'Չհաջողվեց բեռնել պանակը։',
+  explorerContextInvalidated:
+    'Ընդլայնումը թարմացվել կամ վերաբեռնվել է։ Թարմացրեք այս էջը՝ պանակների դիտարկիչը կրկին միացնելու համար։',
+  reloadPage: 'Թարմացնել էջը',
 
   bgFileAccessDenied:
     'Խնդրում ենք միացնել «Թույլատրել մուտքը ֆայլերի URL-ներին» Chrome ընդլայնման կարգավորումներում։',

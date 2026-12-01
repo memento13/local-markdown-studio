@@ -20,6 +20,8 @@ interface SidebarProps {
   onWidthCommit: (width: number) => void;
   onTabChange: (tab: SidebarTab) => void;
   onSelectHeading: (id: string) => void;
+  onOpenHeadingInNewTab: (id: string) => void;
+  onOpenUrlInNewTab: (url: string) => void;
   onUpdateSettings: (partial: Partial<ExtensionSettings>) => void;
   onFileAccessDenied: () => void;
 }
@@ -38,6 +40,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onWidthCommit,
   onTabChange,
   onSelectHeading,
+  onOpenHeadingInNewTab,
+  onOpenUrlInNewTab,
   onUpdateSettings,
   onFileAccessDenied,
 }) => {
@@ -111,6 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             settings={settings}
             t={t}
             onSelectHeading={onSelectHeading}
+            onOpenHeadingInNewTab={onOpenHeadingInNewTab}
           />
         ) : (
           <ExplorerTab
@@ -120,6 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             t={t}
             onUpdateSettings={onUpdateSettings}
             onFileAccessDenied={onFileAccessDenied}
+            onOpenUrlInNewTab={onOpenUrlInNewTab}
           />
         )}
       </div>

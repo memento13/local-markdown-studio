@@ -54,6 +54,9 @@ export const fi: TranslationMessages = {
   explorerBgNoResponse: 'Taustaprosessilta ei saatu vastausta.',
   explorerRequestFailed: 'Kansiopyyntö epäonnistui',
   explorerLoadFailed: 'Kansiota ei voitu ladata.',
+  explorerContextInvalidated:
+    'Laajennus on päivitetty tai ladattu uudelleen. Päivitä tämä sivu yhdistääksesi kansioselaimen uudelleen.',
+  reloadPage: 'Päivitä sivu',
 
   bgFileAccessDenied:
     'Ota käyttöön "Salli tiedostojen URL-osoitteiden käyttö" Chrome-laajennuksen asetuksista.',

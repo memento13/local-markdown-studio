@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -37,21 +37,50 @@ interface ExplorerTabProps {
   t: Translator;
   onUpdateSettings: (partial: Partial<ExtensionSettings>) => void;
   onFileAccessDenied: () => void;
+  onOpenUrlInNewTab: (url: string) => void;
 }
 
-function sendListDirectory(dirUrl: string, t: Translator): Promise<DirectoryListResponse> {
+function isContextInvalidatedError(msg?: string): boolean {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.id) {
+    return true;
+  }
+  return Boolean(msg && /extension context invalidated/i.test(msg));
+}
+
+function sendListDirectoryOnce(dirUrl: string, t: Translator): Promise<DirectoryListResponse> {
+  if (isContextInvalidatedError()) {
+    return Promise.resolve({
+      ok: false,
+      entries: [],
+      totalCount: 0,
+      error: 'CONTEXT_INVALIDATED',
+      message: t('explorerContextInvalidated'),
+    });
+  }
+
   return new Promise((resolve) => {
     try {
       chrome.runtime.sendMessage(
         { type: 'LIST_DIRECTORY', dirUrl },
         (response: DirectoryListResponse | undefined) => {
-          if (chrome.runtime.lastError || !response) {
+          const lastErrorMsg = chrome.runtime.lastError?.message;
+          if (lastErrorMsg && isContextInvalidatedError(lastErrorMsg)) {
+            resolve({
+              ok: false,
+              entries: [],
+              totalCount: 0,
+              error: 'CONTEXT_INVALIDATED',
+              message: t('explorerContextInvalidated'),
+            });
+            return;
+          }
+          if (lastErrorMsg || !response) {
             resolve({
               ok: false,
               entries: [],
               totalCount: 0,
               error: 'FETCH_FAILED',
-              message: chrome.runtime.lastError?.message || t('explorerBgNoResponse'),
+              message: lastErrorMsg || t('explorerBgNoResponse'),
             });
             return;
           }
@@ -59,15 +88,47 @@ function sendListDirectory(dirUrl: string, t: Translator): Promise<DirectoryList
         },
       );
     } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (isContextInvalidatedError(msg)) {
+        resolve({
+          ok: false,
+          entries: [],
+          totalCount: 0,
+          error: 'CONTEXT_INVALIDATED',
+          message: t('explorerContextInvalidated'),
+        });
+        return;
+      }
       resolve({
         ok: false,
         entries: [],
         totalCount: 0,
         error: 'UNKNOWN_ERROR',
-        message: err instanceof Error ? err.message : t('explorerRequestFailed'),
+        message: msg || t('explorerRequestFailed'),
       });
     }
   });
+}
+
+async function sendListDirectory(dirUrl: string, t: Translator): Promise<DirectoryListResponse> {
+  const retryDelays = [180, 400];
+  let res = await sendListDirectoryOnce(dirUrl, t);
+
+  for (const delay of retryDelays) {
+    if (
+      res.ok ||
+      res.error === 'FILE_ACCESS_DENIED' ||
+      res.error === 'INVALID_URL' ||
+      res.error === 'CONTEXT_INVALIDATED' ||
+      isContextInvalidatedError(res.message)
+    ) {
+      break;
+    }
+    await new Promise((r) => setTimeout(r, delay));
+    res = await sendListDirectoryOnce(dirUrl, t);
+  }
+
+  return res;
 }
 
 function fetchDirectoryInContentScript(dirUrl: string): Promise<DirectoryListResponse> {
@@ -126,6 +187,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   t,
   onUpdateSettings,
   onFileAccessDenied,
+  onOpenUrlInNewTab,
 }) => {
   const isLocalFile = currentFileUrl.startsWith('file://');
   const rootDirUrl = useMemo(() => getParentDirUrl(currentFileUrl), [currentFileUrl]);
@@ -140,6 +202,11 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
+  const tRef = useRef(t);
+  tRef.current = t;
+  const onFileAccessDeniedRef = useRef(onFileAccessDenied);
+  onFileAccessDeniedRef.current = onFileAccessDenied;
+
   const loadDirectory = useCallback(
     async (dirUrl: string) => {
       setLoadingDirs((prev) => ({ ...prev, [dirUrl]: true }));
@@ -148,27 +215,32 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         setErrorCode(null);
       }
 
-      let res = await sendListDirectory(dirUrl, t);
-      if (!res.ok && res.error !== 'FILE_ACCESS_DENIED' && res.error !== 'INVALID_URL') {
+      let res = await sendListDirectory(dirUrl, tRef.current);
+      if (
+        !res.ok &&
+        res.error !== 'FILE_ACCESS_DENIED' &&
+        res.error !== 'INVALID_URL' &&
+        res.error !== 'CONTEXT_INVALIDATED'
+      ) {
         const fallbackRes = await fetchDirectoryInContentScript(dirUrl);
         if (fallbackRes.ok) {
           res = fallbackRes;
-        } else if (fallbackRes.message) {
-          res = {
-            ...res,
-            message: `${res.message} / ${fallbackRes.message}`,
-          };
         }
       }
       setLoadingDirs((prev) => ({ ...prev, [dirUrl]: false }));
 
       if (!res.ok) {
         if (res.error === 'FILE_ACCESS_DENIED') {
-          onFileAccessDenied();
+          onFileAccessDeniedRef.current();
+        }
+        if (res.error === 'CONTEXT_INVALIDATED') {
+          setErrorCode('CONTEXT_INVALIDATED');
+          setErrorMsg(tRef.current('explorerContextInvalidated'));
+          return;
         }
         if (dirUrl === rootDirUrl) {
           setErrorCode(res.error || 'FETCH_FAILED');
-          setErrorMsg(res.message || t('explorerLoadFailed'));
+          setErrorMsg(res.message || tRef.current('explorerLoadFailed'));
         }
         return;
       }
@@ -178,7 +250,7 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
         setTruncatedDirs((prev) => new Set(prev).add(dirUrl));
       }
     },
-    [rootDirUrl, onFileAccessDenied, t],
+    [rootDirUrl],
   );
 
   useEffect(() => {
@@ -304,9 +376,24 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
           <div
             draggable
             onDragStart={handleDragStart}
-            onClick={() => {
+            onMouseDown={(e) => {
+              if (!entry.isDir && e.button === 1) {
+                e.preventDefault();
+              }
+            }}
+            onAuxClick={(e) => {
+              if (!entry.isDir && e.button === 1) {
+                e.preventDefault();
+                e.stopPropagation();
+                onOpenUrlInNewTab(entry.url);
+              }
+            }}
+            onClick={(e) => {
               if (entry.isDir) {
                 handleToggleDir(entry);
+              } else if (e.metaKey || e.ctrlKey) {
+                e.preventDefault();
+                onOpenUrlInNewTab(entry.url);
               } else {
                 window.location.href = entry.url;
               }
@@ -350,6 +437,10 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
             <span className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
               <button
                 type="button"
+                onMouseDown={(e) => {
+                  if (e.button === 1) e.stopPropagation();
+                }}
+                onAuxClick={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   handleCopyEntry(entry);
@@ -454,6 +545,16 @@ export const ExplorerTab: React.FC<ExplorerTabProps> = ({
               className="w-full py-1.5 px-2 rounded bg-red-600 hover:bg-red-700 text-white font-medium text-xs cursor-pointer"
             >
               {t('openExtensionSettings')}
+            </button>
+          )}
+          {errorCode === 'CONTEXT_INVALIDATED' && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-red-600 hover:bg-red-700 text-white font-medium text-xs cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>{t('reloadPage')}</span>
             </button>
           )}
         </div>

@@ -143,3 +143,48 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     textarea.remove();
   }
 }
+
+/**
+ * Builds a URL pointing to a specific heading ID in the current document, stripping any old hash.
+ */
+export function buildHeadingTabUrl(documentUrl: string, headingId: string): string {
+  const hashIdx = documentUrl.indexOf('#');
+  const base = hashIdx >= 0 ? documentUrl.slice(0, hashIdx) : documentUrl;
+  return `${base}#${encodeURIComponent(headingId)}`;
+}
+
+/**
+ * Extracts and safely decodes a heading ID from `window.location.hash`.
+ */
+export function extractHeadingIdFromHash(hash: string): string | null {
+  if (!hash || hash === '#') return null;
+  const raw = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+/**
+ * Opens a URL in a new background tab via the extension background worker, falling back to `window.open`.
+ */
+export function openUrlInNewTab(url: string): void {
+  if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
+    try {
+      chrome.runtime.sendMessage(
+        { type: 'OPEN_IN_NEW_TAB', url, active: false },
+        (res: { ok?: boolean } | undefined) => {
+          if (chrome.runtime.lastError || !res?.ok) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        },
+      );
+      return;
+    } catch {
+      // Fall back to window.open below
+    }
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}

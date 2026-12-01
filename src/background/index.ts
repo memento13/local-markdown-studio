@@ -168,7 +168,7 @@ async function handleListDirectory(dirUrl: string): Promise<DirectoryListRespons
   }
 }
 
-chrome.runtime.onMessage.addListener((message: BackgroundMessage & { target?: string }, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: BackgroundMessage & { target?: string }, sender, sendResponse) => {
   if (!message || typeof message.type !== 'string') return false;
   if (message.target === 'offscreen') return false;
 
@@ -193,6 +193,39 @@ chrome.runtime.onMessage.addListener((message: BackgroundMessage & { target?: st
     chrome.runtime.openOptionsPage();
     sendResponse({ ok: true });
     return false;
+  }
+
+  if (message.type === 'OPEN_IN_NEW_TAB') {
+    try {
+      const parsed = new URL(message.url);
+      if (
+        parsed.protocol !== 'file:' &&
+        parsed.protocol !== 'http:' &&
+        parsed.protocol !== 'https:'
+      ) {
+        sendResponse({ ok: false, error: 'Unsupported URL scheme' });
+        return false;
+      }
+
+      const createProps: chrome.tabs.CreateProperties = {
+        url: parsed.toString(),
+        active: Boolean(message.active),
+        ...(typeof sender.tab?.index === 'number' ? { index: sender.tab.index + 1 } : {}),
+        ...(typeof sender.tab?.id === 'number' ? { openerTabId: sender.tab.id } : {}),
+      };
+
+      chrome.tabs.create(createProps, () => {
+        if (chrome.runtime.lastError) {
+          sendResponse({ ok: false, error: chrome.runtime.lastError.message });
+          return;
+        }
+        sendResponse({ ok: true });
+      });
+      return true;
+    } catch {
+      sendResponse({ ok: false, error: 'Invalid URL' });
+      return false;
+    }
   }
 
   if (message.type === 'LIST_DIRECTORY') {
