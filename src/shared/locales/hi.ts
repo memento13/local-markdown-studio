@@ -166,4 +166,15 @@ export const hi: TranslationMessages = {
   contentWidthFullLabel: 'पूर्ण चौड़ाई',
   contentWidthHint:
     'हमेशा क्षैतिज रूप से केंद्रित रहता है; चौड़ा (1280px) 27-इंच और बड़े मॉनिटर के लिए अनुकूलित है।',
+
+  diagramFitTitle: 'स्क्रीन में फ़िट करें',
+  diagramFitLabel: 'फ़िट',
+  diagramContextSavePng: 'छवि इस रूप में सहेजें... (PNG)',
+  diagramContextCopyImage: 'छवि कॉपी करें',
+  diagramContextSaveSvg: 'SVG के रूप में सहेजें...',
+  diagramContextCopySvg: 'SVG कोड कॉपी करें',
+  diagramImageCopied: 'छवि क्लिपबोर्ड पर कॉपी हो गई',
+  diagramSvgCopied: 'SVG कोड क्लिपबोर्ड पर कॉपी हो गया',
+  diagramImageSaved: 'छवि सहेजी गई',
+  diagramActionFailed: 'आरेख छवि संसाधित नहीं हो सकी',
 };

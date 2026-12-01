@@ -166,4 +166,15 @@ export const ja: TranslationMessages = {
   contentWidthFullLabel: '全幅 (100%)',
   contentWidthHint:
     '常に中央に配置され、ワイド(1280px)は27インチ以上のモニターに最適化されています。',
+
+  diagramFitTitle: '画面に合わせる',
+  diagramFitLabel: 'フィット',
+  diagramContextSavePng: '名前を付けて画像を保存... (PNG)',
+  diagramContextCopyImage: '画像をコピー',
+  diagramContextSaveSvg: 'SVG として保存...',
+  diagramContextCopySvg: 'SVG コードをコピー',
+  diagramImageCopied: '画像をクリップボードにコピーしました',
+  diagramSvgCopied: 'SVG コードをクリップボードにコピーしました',
+  diagramImageSaved: '画像を保存しました',
+  diagramActionFailed: '図の画像を処理できませんでした',
 };

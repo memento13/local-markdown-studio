@@ -166,4 +166,15 @@ export const ro: TranslationMessages = {
   contentWidthFullLabel: 'Lățime completă',
   contentWidthHint:
     'Întotdeauna centrat orizontal; Larg este optimizat pentru monitoare de 27 inchi și mai mari.',
+
+  diagramFitTitle: 'Potrivește la ecran',
+  diagramFitLabel: 'Potrivire',
+  diagramContextSavePng: 'Salvează imaginea ca... (PNG)',
+  diagramContextCopyImage: 'Copiază imaginea',
+  diagramContextSaveSvg: 'Salvează ca SVG...',
+  diagramContextCopySvg: 'Copiază codul SVG',
+  diagramImageCopied: 'Imagine copiată în clipboard',
+  diagramSvgCopied: 'Cod SVG copiat în clipboard',
+  diagramImageSaved: 'Imagine salvată',
+  diagramActionFailed: 'Imaginea diagramei nu a putut fi procesată',
 };

@@ -1,6 +1,7 @@
 import type {
   BackgroundMessage,
   DirectoryListResponse,
+  DownloadDataUrlResponse,
   FileAccessResponse,
 } from '../shared/types';
 import { createTranslator, resolveLocale } from '../shared/i18n';
@@ -196,6 +197,41 @@ chrome.runtime.onMessage.addListener((message: BackgroundMessage & { target?: st
 
   if (message.type === 'LIST_DIRECTORY') {
     handleListDirectory(message.dirUrl).then(sendResponse);
+    return true;
+  }
+
+  if (message.type === 'DOWNLOAD_DATA_URL') {
+    const { dataUrl, filename, saveAs } = message;
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
+      sendResponse({ ok: false, error: 'Invalid data URL' } satisfies DownloadDataUrlResponse);
+      return false;
+    }
+
+    const cleanSegments = (typeof filename === 'string' ? filename : '')
+      .replace(/^\/+/, '')
+      .split(/[\\/]/)
+      .filter((seg) => seg && seg !== '.' && seg !== '..');
+    const safeFilename = cleanSegments.join('_') || 'diagram.png';
+
+    chrome.downloads.download(
+      {
+        url: dataUrl,
+        filename: safeFilename,
+        saveAs: saveAs !== false,
+      },
+      (downloadId) => {
+        if (chrome.runtime.lastError) {
+          const msg = chrome.runtime.lastError.message || 'Download failed';
+          if (/cancel/i.test(msg)) {
+            sendResponse({ ok: false, cancelled: true } satisfies DownloadDataUrlResponse);
+          } else {
+            sendResponse({ ok: false, error: msg } satisfies DownloadDataUrlResponse);
+          }
+          return;
+        }
+        sendResponse({ ok: typeof downloadId === 'number' } satisfies DownloadDataUrlResponse);
+      },
+    );
     return true;
   }
 

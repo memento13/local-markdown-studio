@@ -166,4 +166,15 @@ export const ko: TranslationMessages = {
   contentWidthFullLabel: '전체 폭 (100%)',
   contentWidthHint:
     '문서는 항상 화면 가운데에 정렬되며, 넓게(1280px)는 27인치 이상 모니터에 최적화되어 있습니다.',
+
+  diagramFitTitle: '화면 맞춤',
+  diagramFitLabel: '맞춤',
+  diagramContextSavePng: '다른 이름으로 이미지 저장... (PNG)',
+  diagramContextCopyImage: '이미지 복사',
+  diagramContextSaveSvg: 'SVG 파일로 저장...',
+  diagramContextCopySvg: 'SVG 코드 복사',
+  diagramImageCopied: '이미지를 클립보드에 복사했습니다',
+  diagramSvgCopied: 'SVG 코드를 클립보드에 복사했습니다',
+  diagramImageSaved: '이미지를 저장했습니다',
+  diagramActionFailed: '이미지 처리에 실패했습니다',
 };

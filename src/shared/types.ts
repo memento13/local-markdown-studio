@@ -63,8 +63,15 @@ export interface FileAccessResponse {
   extensionId: string;
 }
 
+export interface DownloadDataUrlResponse {
+  ok: boolean;
+  cancelled?: boolean;
+  error?: string;
+}
+
 export type BackgroundMessage =
   | { type: 'LIST_DIRECTORY'; dirUrl: string }
   | { type: 'CHECK_FILE_ACCESS' }
   | { type: 'OPEN_EXTENSION_SETTINGS' }
-  | { type: 'OPEN_OPTIONS_PAGE' };
+  | { type: 'OPEN_OPTIONS_PAGE' }
+  | { type: 'DOWNLOAD_DATA_URL'; dataUrl: string; filename: string; saveAs?: boolean };

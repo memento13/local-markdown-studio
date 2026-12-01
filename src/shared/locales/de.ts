@@ -167,4 +167,15 @@ export const de: TranslationMessages = {
   contentWidthFullLabel: 'Volle Breite',
   contentWidthHint:
     'Immer horizontal zentriert; Breit ist für Monitore ab 27 Zoll optimiert.',
+
+  diagramFitTitle: 'An Bildschirm anpassen',
+  diagramFitLabel: 'Einpassen',
+  diagramContextSavePng: 'Bild speichern unter... (PNG)',
+  diagramContextCopyImage: 'Bild kopieren',
+  diagramContextSaveSvg: 'Als SVG speichern...',
+  diagramContextCopySvg: 'SVG-Code kopieren',
+  diagramImageCopied: 'Bild in die Zwischenablage kopiert',
+  diagramSvgCopied: 'SVG-Code in die Zwischenablage kopiert',
+  diagramImageSaved: 'Bild gespeichert',
+  diagramActionFailed: 'Diagrammbild konnte nicht verarbeitet werden',
 };

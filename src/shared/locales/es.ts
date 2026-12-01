@@ -166,4 +166,15 @@ export const es: TranslationMessages = {
   contentWidthFullLabel: 'Ancho completo',
   contentWidthHint:
     'Siempre centrado horizontalmente; Ancho está optimizado para monitores de 27 pulgadas o más.',
+
+  diagramFitTitle: 'Ajustar a la pantalla',
+  diagramFitLabel: 'Ajustar',
+  diagramContextSavePng: 'Guardar imagen como... (PNG)',
+  diagramContextCopyImage: 'Copiar imagen',
+  diagramContextSaveSvg: 'Guardar como SVG...',
+  diagramContextCopySvg: 'Copiar código SVG',
+  diagramImageCopied: 'Imagen copiada al portapapeles',
+  diagramSvgCopied: 'Código SVG copiado al portapapeles',
+  diagramImageSaved: 'Imagen guardada',
+  diagramActionFailed: 'No se pudo procesar la imagen del diagrama',
 };

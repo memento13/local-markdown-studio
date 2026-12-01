@@ -291,6 +291,11 @@
   margin: 0 auto;
 }
 
+.lms-lightbox-svg svg {
+  max-width: none !important;
+  display: block;
+}
+
 /* Custom thin scrollbars inside Shadow DOM */
 .lms-scroll::-webkit-scrollbar {
   width: 8px;

@@ -166,4 +166,15 @@ export const fi: TranslationMessages = {
   contentWidthFullLabel: 'Täysi leveys',
   contentWidthHint:
     'Aina vaakasuunnassa keskitetty; Leveä on optimoitu 27 tuuman ja sitä suuremmille näytöille.',
+
+  diagramFitTitle: 'Sovita ruutuun',
+  diagramFitLabel: 'Sovita',
+  diagramContextSavePng: 'Tallenna kuva nimellä... (PNG)',
+  diagramContextCopyImage: 'Kopioi kuva',
+  diagramContextSaveSvg: 'Tallenna SVG-muodossa...',
+  diagramContextCopySvg: 'Kopioi SVG-koodi',
+  diagramImageCopied: 'Kuva kopioitu leikepöydälle',
+  diagramSvgCopied: 'SVG-koodi kopioitu leikepöydälle',
+  diagramImageSaved: 'Kuva tallennettu',
+  diagramActionFailed: 'Kaaviokuvan käsittely epäonnistui',
 };

@@ -175,6 +175,18 @@ export const en = {
   contentWidthFullLabel: 'Full Width',
   contentWidthHint:
     'Always centered horizontally; Wide is optimized for 27-inch and larger monitors.',
+
+  // Diagram lightbox & context menu
+  diagramFitTitle: 'Fit to screen',
+  diagramFitLabel: 'Fit',
+  diagramContextSavePng: 'Save image as... (PNG)',
+  diagramContextCopyImage: 'Copy image',
+  diagramContextSaveSvg: 'Save as SVG...',
+  diagramContextCopySvg: 'Copy SVG code',
+  diagramImageCopied: 'Image copied to clipboard',
+  diagramSvgCopied: 'SVG code copied to clipboard',
+  diagramImageSaved: 'Image saved',
+  diagramActionFailed: 'Could not process diagram image',
 } as const;
 
 export type TranslationKey = keyof typeof en;

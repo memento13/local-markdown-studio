@@ -166,4 +166,15 @@ export const hy: TranslationMessages = {
   contentWidthFullLabel: 'Լրիվ լայնություն',
   contentWidthHint:
     'Միշտ հորիզոնական կենտրոնացված է. Լայնը օպտիմիզացված է 27 դյույմ և ավելի մեծ էկրանների համար։',
+
+  diagramFitTitle: 'Հարմարեցնել էկրանին',
+  diagramFitLabel: 'Հարմարեցնել',
+  diagramContextSavePng: 'Պահպանել պատկերը որպես... (PNG)',
+  diagramContextCopyImage: 'Պատճենել պատկերը',
+  diagramContextSaveSvg: 'Պահպանել որպես SVG...',
+  diagramContextCopySvg: 'Պատճենել SVG կոդը',
+  diagramImageCopied: 'Պատկերը պատճենվեց փոխանակման բուֆերում',
+  diagramSvgCopied: 'SVG կոդը պատճենվեց փոխանակման բուֆերում',
+  diagramImageSaved: 'Պատկերը պահպանվեց',
+  diagramActionFailed: 'Հնարավոր չեղավ մշակել դիագրամի պատկերը',
 };
