@@ -3,6 +3,7 @@ import {
   buildDiagramFilename,
   buildStandaloneSvgMarkup,
   computeFitScale,
+  extractImageFileName,
   extractSvgDimensions,
   utf8ToBase64,
 } from '../src/content/utils/diagramExport';
@@ -70,5 +71,19 @@ describe('diagramExport', () => {
     expect(buildDiagramFilename('mermaid-diagram', 'png')).toBe('mermaid-diagram.png');
     expect(buildDiagramFilename('  My Diagram: v1/final.png ', 'svg')).toBe('My-Diagram-v1-final.svg');
     expect(buildDiagramFilename('', 'png')).toBe('diagram.png');
+  });
+
+  it('extracts image filenames from file://, https://, and data:image URIs', () => {
+    expect(
+      extractImageFileName(
+        'file:///Users/test/%EB%82%B4%20%EB%AC%B8%EC%84%9C/screenshot%20(1).png',
+      ),
+    ).toBe('screenshot (1).png');
+    expect(extractImageFileName('https://example.com/assets/diagram.webp?w=1200#top')).toBe(
+      'diagram.webp',
+    );
+    expect(extractImageFileName('data:image/jpeg;base64,/9j/4AAQ')).toBe('image.jpg');
+    expect(extractImageFileName('data:image/svg+xml;utf8,<svg/>')).toBe('image.svg');
+    expect(extractImageFileName('')).toBe('image.png');
   });
 });

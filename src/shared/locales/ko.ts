@@ -180,4 +180,6 @@ export const ko: TranslationMessages = {
   diagramSvgCopied: 'SVG 코드를 클립보드에 복사했습니다',
   diagramImageSaved: '이미지를 저장했습니다',
   diagramActionFailed: '이미지 처리에 실패했습니다',
+  imageModalTitle: '이미지',
+  imageContextSave: '다른 이름으로 이미지 저장...',
 };

@@ -180,4 +180,6 @@ export const es: TranslationMessages = {
   diagramSvgCopied: 'Código SVG copiado al portapapeles',
   diagramImageSaved: 'Imagen guardada',
   diagramActionFailed: 'No se pudo procesar la imagen del diagrama',
+  imageModalTitle: 'Imagen',
+  imageContextSave: 'Guardar imagen como...',
 };

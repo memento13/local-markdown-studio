@@ -181,4 +181,6 @@ export const de: TranslationMessages = {
   diagramSvgCopied: 'SVG-Code in die Zwischenablage kopiert',
   diagramImageSaved: 'Bild gespeichert',
   diagramActionFailed: 'Diagrammbild konnte nicht verarbeitet werden',
+  imageModalTitle: 'Bild',
+  imageContextSave: 'Bild speichern unter...',
 };

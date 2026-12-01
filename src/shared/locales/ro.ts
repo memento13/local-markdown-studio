@@ -180,4 +180,6 @@ export const ro: TranslationMessages = {
   diagramSvgCopied: 'Cod SVG copiat în clipboard',
   diagramImageSaved: 'Imagine salvată',
   diagramActionFailed: 'Imaginea diagramei nu a putut fi procesată',
+  imageModalTitle: 'Imagine',
+  imageContextSave: 'Salvează imaginea ca...',
 };

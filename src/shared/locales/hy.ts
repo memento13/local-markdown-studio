@@ -180,4 +180,6 @@ export const hy: TranslationMessages = {
   diagramSvgCopied: 'SVG կոդը պատճենվեց փոխանակման բուֆերում',
   diagramImageSaved: 'Պատկերը պահպանվեց',
   diagramActionFailed: 'Հնարավոր չեղավ մշակել դիագրամի պատկերը',
+  imageModalTitle: 'Պատկեր',
+  imageContextSave: 'Պահպանել պատկերը որպես...',
 };

@@ -180,4 +180,6 @@ export const ja: TranslationMessages = {
   diagramSvgCopied: 'SVG コードをクリップボードにコピーしました',
   diagramImageSaved: '画像を保存しました',
   diagramActionFailed: '図の画像を処理できませんでした',
+  imageModalTitle: '画像',
+  imageContextSave: '名前を付けて画像を保存...',
 };

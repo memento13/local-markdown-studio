@@ -1,4 +1,7 @@
-import type { DownloadDataUrlResponse } from '../../shared/types';
+import type {
+  DownloadDataUrlResponse,
+  FetchImageDataUrlResponse,
+} from '../../shared/types';
 
 function parseCssLengthToPx(raw: string | null | undefined): number | null {
   if (!raw) return null;
@@ -399,28 +402,8 @@ export async function saveBlobAsFile(
   }
 }
 
-/**
- * Copies a PNG diagram to the clipboard, constructing ClipboardItem synchronously to preserve
- * user activation and falling back to DOM selection + execCommand('copy') if needed.
- */
-export async function copyDiagramPngToClipboard(pngBlobPromise: Promise<Blob>): Promise<boolean> {
-  if (
-    typeof navigator !== 'undefined' &&
-    navigator.clipboard?.write &&
-    typeof ClipboardItem !== 'undefined'
-  ) {
-    try {
-      const item = new ClipboardItem({ 'image/png': pngBlobPromise });
-      await navigator.clipboard.write([item]);
-      return true;
-    } catch {
-      // Fall through to DOM execCommand fallback
-    }
-  }
-
+function copyImgSrcViaExecCommand(src: string): boolean {
   try {
-    const blob = await pngBlobPromise;
-    const dataUrl = await blobToDataUrl(blob);
     const container = document.createElement('div');
     container.contentEditable = 'true';
     container.style.position = 'fixed';
@@ -429,7 +412,7 @@ export async function copyDiagramPngToClipboard(pngBlobPromise: Promise<Blob>): 
     container.style.opacity = '0';
 
     const img = document.createElement('img');
-    img.src = dataUrl;
+    img.src = src;
     container.appendChild(img);
     document.body.appendChild(container);
 
@@ -454,6 +437,34 @@ export async function copyDiagramPngToClipboard(pngBlobPromise: Promise<Blob>): 
 }
 
 /**
+ * Copies a PNG diagram to the clipboard, constructing ClipboardItem synchronously to preserve
+ * user activation and falling back to DOM selection + execCommand('copy') if needed.
+ */
+export async function copyDiagramPngToClipboard(pngBlobPromise: Promise<Blob>): Promise<boolean> {
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.clipboard?.write &&
+    typeof ClipboardItem !== 'undefined'
+  ) {
+    try {
+      const item = new ClipboardItem({ 'image/png': pngBlobPromise });
+      await navigator.clipboard.write([item]);
+      return true;
+    } catch {
+      // Fall through to DOM execCommand fallback
+    }
+  }
+
+  try {
+    const blob = await pngBlobPromise;
+    const dataUrl = await blobToDataUrl(blob);
+    return copyImgSrcViaExecCommand(dataUrl);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Sanitizes a diagram base filename and appends the requested extension.
  */
 export function buildDiagramFilename(baseName: string, extension: 'png' | 'svg'): string {
@@ -465,4 +476,184 @@ export function buildDiagramFilename(baseName: string, extension: 'png' | 'svg')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
   return `${cleaned || 'diagram'}.${extension}`;
+}
+
+/**
+ * Extracts a sanitized image filename from a URL or `data:image/...` URI.
+ */
+export function extractImageFileName(src: string): string {
+  const trimmed = src.trim();
+  if (!trimmed) return 'image.png';
+
+  const dataMatch = /^data:image\/([a-z0-9+.-]+);/i.exec(trimmed);
+  if (dataMatch) {
+    const rawExt = dataMatch[1].toLowerCase();
+    const ext = rawExt === 'jpeg' ? 'jpg' : rawExt === 'svg+xml' ? 'svg' : rawExt;
+    return `image.${ext}`;
+  }
+
+  const withoutQueryHash = trimmed.split(/[?#]/)[0];
+  let decoded = withoutQueryHash;
+  try {
+    decoded = decodeURIComponent(withoutQueryHash);
+  } catch {
+    // keep raw segment
+  }
+
+  const normalized = decoded.replace(/\/+$/, '');
+  const lastSlash = normalized.lastIndexOf('/');
+  const baseName = lastSlash >= 0 ? normalized.slice(lastSlash + 1) : normalized;
+  const sanitized = baseName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').trim();
+  return sanitized || 'image.png';
+}
+
+/**
+ * Saves an image URL or data URI via Chrome downloads Save As dialog (with anchor fallback).
+ */
+export async function saveImageUrlAsFile(
+  src: string,
+  filename?: string,
+): Promise<'saved' | 'cancelled' | 'error'> {
+  const targetName = filename || extractImageFileName(src);
+
+  if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
+    try {
+      const res = await new Promise<DownloadDataUrlResponse | undefined>((resolve) => {
+        chrome.runtime.sendMessage(
+          { type: 'DOWNLOAD_URL', url: src, filename: targetName, saveAs: true },
+          (response: DownloadDataUrlResponse | undefined) => {
+            if (chrome.runtime.lastError) {
+              resolve(undefined);
+              return;
+            }
+            resolve(response);
+          },
+        );
+      });
+      if (res?.cancelled) return 'cancelled';
+      if (res?.ok) return 'saved';
+    } catch {
+      // Fall through to anchor download fallback
+    }
+  }
+
+  try {
+    const link = document.createElement('a');
+    link.href = src;
+    link.download = targetName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    return 'saved';
+  } catch {
+    return 'error';
+  }
+}
+
+/**
+ * Draws a loaded HTMLImageElement onto an offscreen canvas and encodes it as a PNG Blob.
+ */
+export async function renderImageElementToPngBlob(imgEl: HTMLImageElement): Promise<Blob> {
+  const natW = imgEl.naturalWidth || imgEl.width;
+  const natH = imgEl.naturalHeight || imgEl.height;
+  if (!natW || !natH) {
+    throw new Error('Image has zero dimensions');
+  }
+
+  const maxSide = 8192;
+  const scale = Math.min(1, maxSide / Math.max(natW, natH));
+  const targetW = Math.max(1, Math.round(natW * scale));
+  const targetH = Math.max(1, Math.round(natH * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('2D canvas context is unavailable');
+  }
+
+  ctx.drawImage(imgEl, 0, 0, targetW, targetH);
+
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error('Failed to encode image as PNG blob'));
+      }
+    }, 'image/png');
+  });
+}
+
+/**
+ * Fetches an image via the extension background worker as a base64 data URL (avoids canvas tainting).
+ */
+export async function fetchImageDataUrlViaBackground(url: string): Promise<string | null> {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.id || !chrome.runtime?.sendMessage) {
+    return null;
+  }
+
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage(
+        { type: 'FETCH_IMAGE_DATA_URL', url },
+        (res: FetchImageDataUrlResponse | undefined) => {
+          if (chrome.runtime.lastError || !res?.ok || !res.dataUrl) {
+            resolve(null);
+            return;
+          }
+          resolve(res.dataUrl);
+        },
+      );
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/**
+ * Produces an untainted PNG Blob from an image URL or loaded element (falling back to background fetch).
+ */
+export async function renderImageSrcToPngBlob(
+  src: string,
+  imgEl?: HTMLImageElement | null,
+): Promise<Blob> {
+  if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+    try {
+      return await renderImageElementToPngBlob(imgEl);
+    } catch {
+      // Canvas may be tainted for file:// or cross-origin images; fall back below
+    }
+  }
+
+  const dataUrl = src.startsWith('data:') ? src : await fetchImageDataUrlViaBackground(src);
+  if (!dataUrl) {
+    throw new Error('Could not load image data for PNG conversion');
+  }
+
+  const loadedImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Failed to decode fetched image data URL'));
+    img.src = dataUrl;
+  });
+
+  return renderImageElementToPngBlob(loadedImg);
+}
+
+/**
+ * Copies an image URL to the clipboard as PNG (preserving user activation, with DOM copy fallback).
+ */
+export async function copyImageUrlToClipboard(
+  src: string,
+  imgEl?: HTMLImageElement | null,
+): Promise<boolean> {
+  const pngPromise = renderImageSrcToPngBlob(src, imgEl);
+  const ok = await copyDiagramPngToClipboard(pngPromise);
+  if (ok) return true;
+
+  return copyImgSrcViaExecCommand(src);
 }

@@ -296,6 +296,20 @@
   display: block;
 }
 
+/* Zoomable standalone markdown images */
+.lms-root .markdown-body img {
+  cursor: zoom-in;
+  transition: opacity 0.15s ease;
+}
+
+.lms-root .markdown-body img:hover {
+  opacity: 0.94;
+}
+
+.lms-root .markdown-body a[href] img {
+  cursor: pointer;
+}
+
 /* Custom thin scrollbars inside Shadow DOM */
 .lms-scroll::-webkit-scrollbar {
   width: 8px;

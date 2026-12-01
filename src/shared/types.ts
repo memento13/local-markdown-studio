@@ -70,10 +70,18 @@ export interface DownloadDataUrlResponse {
   error?: string;
 }
 
+export interface FetchImageDataUrlResponse {
+  ok: boolean;
+  dataUrl?: string;
+  error?: string;
+}
+
 export type BackgroundMessage =
   | { type: 'LIST_DIRECTORY'; dirUrl: string }
   | { type: 'CHECK_FILE_ACCESS' }
   | { type: 'OPEN_EXTENSION_SETTINGS' }
   | { type: 'OPEN_OPTIONS_PAGE' }
   | { type: 'OPEN_IN_NEW_TAB'; url: string; active?: boolean }
-  | { type: 'DOWNLOAD_DATA_URL'; dataUrl: string; filename: string; saveAs?: boolean };
+  | { type: 'DOWNLOAD_DATA_URL'; dataUrl: string; filename: string; saveAs?: boolean }
+  | { type: 'DOWNLOAD_URL'; url: string; filename: string; saveAs?: boolean }
+  | { type: 'FETCH_IMAGE_DATA_URL'; url: string };

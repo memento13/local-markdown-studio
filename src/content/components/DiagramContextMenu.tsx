@@ -6,10 +6,11 @@ interface DiagramContextMenuProps {
   x: number;
   y: number;
   t: Translator;
+  saveLabel?: string;
   onSavePng: () => void;
   onCopyImage: () => void;
-  onSaveSvg: () => void;
-  onCopySvg: () => void;
+  onSaveSvg?: () => void;
+  onCopySvg?: () => void;
   onClose: () => void;
 }
 
@@ -17,6 +18,7 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
   x,
   y,
   t,
+  saveLabel,
   onSavePng,
   onCopyImage,
   onSaveSvg,
@@ -86,7 +88,7 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
         className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
-        <span>{t('diagramContextSavePng')}</span>
+        <span>{saveLabel ?? t('diagramContextSavePng')}</span>
       </button>
 
       <button
@@ -102,33 +104,41 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
         <span>{t('diagramContextCopyImage')}</span>
       </button>
 
-      <div className="my-1 border-t border-slate-200 dark:border-slate-700/80" />
+      {(onSaveSvg || onCopySvg) && (
+        <>
+          <div className="my-1 border-t border-slate-200 dark:border-slate-700/80" />
 
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          onClose();
-          onSaveSvg();
-        }}
-        className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
-      >
-        <FileDown className="w-3.5 h-3.5 shrink-0" />
-        <span>{t('diagramContextSaveSvg')}</span>
-      </button>
+          {onSaveSvg && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onClose();
+                onSaveSvg();
+              }}
+              className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
+            >
+              <FileDown className="w-3.5 h-3.5 shrink-0" />
+              <span>{t('diagramContextSaveSvg')}</span>
+            </button>
+          )}
 
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          onClose();
-          onCopySvg();
-        }}
-        className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
-      >
-        <Code2 className="w-3.5 h-3.5 shrink-0" />
-        <span>{t('diagramContextCopySvg')}</span>
-      </button>
+          {onCopySvg && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onClose();
+                onCopySvg();
+              }}
+              className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
+            >
+              <Code2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{t('diagramContextCopySvg')}</span>
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 };

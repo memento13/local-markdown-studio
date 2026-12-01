@@ -180,4 +180,6 @@ export const fi: TranslationMessages = {
   diagramSvgCopied: 'SVG-koodi kopioitu leikepöydälle',
   diagramImageSaved: 'Kuva tallennettu',
   diagramActionFailed: 'Kaaviokuvan käsittely epäonnistui',
+  imageModalTitle: 'Kuva',
+  imageContextSave: 'Tallenna kuva nimellä...',
 };

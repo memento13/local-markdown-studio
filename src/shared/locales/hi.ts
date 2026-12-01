@@ -180,4 +180,6 @@ export const hi: TranslationMessages = {
   diagramSvgCopied: 'SVG कोड क्लिपबोर्ड पर कॉपी हो गया',
   diagramImageSaved: 'छवि सहेजी गई',
   diagramActionFailed: 'आरेख छवि संसाधित नहीं हो सकी',
+  imageModalTitle: 'छवि',
+  imageContextSave: 'छवि इस रूप में सहेजें...',
 };

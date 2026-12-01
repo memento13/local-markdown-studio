@@ -1,9 +1,10 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { Translator } from '../../shared/i18n';
 import type { SupportedLocale } from '../../shared/types';
 import type { ContentChunk, GroupedDocument, SectionNode } from '../parser/sectionGrouper';
 import { copyTextToClipboard } from '../utils/pathUtils';
+import { ImageLightbox } from './ImageLightbox';
 import { MermaidBlock } from './MermaidBlock';
 import { PlantUmlBlock } from './PlantUmlBlock';
 
@@ -143,6 +144,8 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
   onToggleCollapse,
   onNavigateAnchor,
 }) => {
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
+
   const handleContainerClick = useCallback(
     async (e: React.MouseEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement | null;
@@ -176,6 +179,16 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
           const targetId = decodeURIComponent(href.slice(1));
           onNavigateAnchor(targetId);
         }
+        return;
+      }
+
+      const img = target.closest('img') as HTMLImageElement | null;
+      if (img) {
+        const src = img.currentSrc || img.src;
+        if (src) {
+          e.preventDefault();
+          setLightboxImage({ src, alt: img.alt || '' });
+        }
       }
     },
     [onNavigateAnchor, t],
@@ -204,6 +217,15 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
           />
         ))}
       </article>
+
+      {lightboxImage && (
+        <ImageLightbox
+          src={lightboxImage.src}
+          alt={lightboxImage.alt}
+          t={t}
+          onClose={() => setLightboxImage(null)}
+        />
+      )}
     </div>
   );
 };

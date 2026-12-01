@@ -190,6 +190,8 @@ export const en = {
   diagramSvgCopied: 'SVG code copied to clipboard',
   diagramImageSaved: 'Image saved',
   diagramActionFailed: 'Could not process diagram image',
+  imageModalTitle: 'Image',
+  imageContextSave: 'Save image as...',
 } as const;
 
 export type TranslationKey = keyof typeof en;
