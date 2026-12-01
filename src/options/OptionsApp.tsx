@@ -2,17 +2,21 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  Columns2,
   ExternalLink,
   FolderX,
   Globe,
   Monitor,
   Moon,
+  MoveHorizontal,
   RefreshCw,
   RotateCcw,
+  StretchHorizontal,
   Sun,
   Terminal,
 } from 'lucide-react';
 import type {
+  ContentWidth,
   EscapeMode,
   ExtensionSettings,
   FileAccessResponse,
@@ -283,6 +287,44 @@ export const OptionsApp: React.FC = () => {
             </div>
           </section>
         </div>
+
+        {/* Document Width */}
+        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <MoveHorizontal className="w-4 h-4 text-sky-500" />
+            <h2 className="text-sm font-semibold">{t('contentWidthSectionTitle')}</h2>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: 'standard', label: t('contentWidthStandardLabel'), icon: Columns2 },
+                { id: 'wide', label: t('contentWidthWideLabel'), icon: MoveHorizontal },
+                { id: 'full', label: t('contentWidthFullLabel'), icon: StretchHorizontal },
+              ] as Array<{
+                id: ContentWidth;
+                label: string;
+                icon: React.ComponentType<{ className?: string }>;
+              }>
+            ).map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => update({ contentWidth: id })}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                  settings.contentWidth === id
+                    ? 'border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                    : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            {t('contentWidthHint')}
+          </p>
+        </section>
 
         {/* Drag & Drop Section */}
         <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-5">

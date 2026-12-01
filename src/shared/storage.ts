@@ -1,4 +1,5 @@
 import type {
+  ContentWidth,
   EscapeMode,
   ExtensionSettings,
   PresetId,
@@ -31,6 +32,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   sidebarWidth: 280,
   sidebarOpen: true,
   activeTab: 'toc',
+  contentWidth: 'wide',
 };
 
 export interface TemplatePreset {
@@ -88,6 +90,8 @@ function getStorageArea(): chrome.storage.StorageArea | null {
   return chrome.storage.sync ?? chrome.storage.local ?? null;
 }
 
+const VALID_CONTENT_WIDTHS: readonly ContentWidth[] = ['standard', 'wide', 'full'];
+
 function normalizeSettings(raw: Partial<ExtensionSettings> | undefined): ExtensionSettings {
   return {
     ...DEFAULT_SETTINGS,
@@ -100,6 +104,10 @@ function normalizeSettings(raw: Partial<ExtensionSettings> | undefined): Extensi
       typeof raw?.sidebarWidth === 'number'
         ? Math.min(500, Math.max(220, raw.sidebarWidth))
         : DEFAULT_SETTINGS.sidebarWidth,
+    contentWidth:
+      raw?.contentWidth && VALID_CONTENT_WIDTHS.includes(raw.contentWidth)
+        ? raw.contentWidth
+        : DEFAULT_SETTINGS.contentWidth,
   };
 }
 

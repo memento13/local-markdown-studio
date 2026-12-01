@@ -146,4 +146,24 @@ export const ko: TranslationMessages = {
   popupEnableFileAccess: '파일 URL 액세스 켜기',
   popupThemeLabel: '테마',
   popupOpenOptions: '드래그 포맷 및 상세 설정 열기',
+
+  fullscreenEnterTitle: '발표 및 코드리뷰 전체화면 모드 (F)',
+  fullscreenLabel: '전체화면',
+  fullscreenExitTitle: '전체화면 종료 (Esc / F)',
+  fullscreenExitLabel: '종료',
+  fullscreenTocTitle: '목차 열기/닫기',
+  fullscreenPrevSectionTitle: '이전 섹션 ([)',
+  fullscreenNextSectionTitle: '다음 섹션 (])',
+  fullscreenFontDecreaseTitle: '글자 크기 축소 (-)',
+  fullscreenFontIncreaseTitle: '글자 크기 확대 (+)',
+  fullscreenFontResetTitle: '글자 크기 초기화 (0)',
+  fullscreenWidthFullTitle: '전체 폭으로 전환',
+  fullscreenWidthCenteredTitle: '가운데 넓은 폭으로 전환',
+
+  contentWidthSectionTitle: '문서 표시 폭',
+  contentWidthStandardLabel: '표준 (960px)',
+  contentWidthWideLabel: '넓게 (1280px)',
+  contentWidthFullLabel: '전체 폭 (100%)',
+  contentWidthHint:
+    '문서는 항상 화면 가운데에 정렬되며, 넓게(1280px)는 27인치 이상 모니터에 최적화되어 있습니다.',
 };

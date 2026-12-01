@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, GripVertical, Hash } from 'lucide-react';
 import type { Translator } from '../../shared/i18n';
 import type { ExtensionSettings } from '../../shared/types';
@@ -8,15 +8,11 @@ import { copyTextToClipboard } from '../utils/pathUtils';
 
 interface TocTabProps {
   sections: SectionNode[];
-  collapsedIds: Set<string>;
   currentFilePath: string;
   activeHeadingId: string;
   settings: ExtensionSettings;
-  scrollContainerRef: React.RefObject<HTMLDivElement | null>;
-  shadowRoot: ShadowRoot | null;
   t: Translator;
   onSelectHeading: (id: string) => void;
-  onActiveHeadingChange: (id: string) => void;
 }
 
 interface TocItemProps {
@@ -150,48 +146,14 @@ const TocItem: React.FC<TocItemProps> = ({
 
 export const TocTab: React.FC<TocTabProps> = ({
   sections,
-  collapsedIds,
   currentFilePath,
   activeHeadingId,
   settings,
-  scrollContainerRef,
-  shadowRoot,
   t,
   onSelectHeading,
-  onActiveHeadingChange,
 }) => {
   const [collapsedTocIds, setCollapsedTocIds] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const rootEl = scrollContainerRef.current;
-    if (!rootEl || !shadowRoot) return;
-
-    const headings = Array.from(
-      rootEl.querySelectorAll<HTMLElement>('.lms-heading-content[id]'),
-    );
-    if (headings.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length > 0) {
-          const id = visible[0].target.getAttribute('id');
-          if (id) onActiveHeadingChange(id);
-        }
-      },
-      {
-        root: rootEl,
-        rootMargin: '-12px 0px -72% 0px',
-        threshold: [0, 1],
-      },
-    );
-
-    headings.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [sections, collapsedIds, scrollContainerRef, shadowRoot, onActiveHeadingChange]);
 
   const handleToggleTocNode = (id: string) => {
     setCollapsedTocIds((prev) => {

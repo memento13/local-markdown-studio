@@ -147,4 +147,24 @@ export const de: TranslationMessages = {
   popupEnableFileAccess: 'Datei-URL-Zugriff aktivieren',
   popupThemeLabel: 'Design',
   popupOpenOptions: 'Drag-Format & Einstellungen öffnen',
+
+  fullscreenEnterTitle: 'Vollbildmodus für Präsentation & Code-Review (F)',
+  fullscreenLabel: 'Vollbild',
+  fullscreenExitTitle: 'Vollbild beenden (Esc / F)',
+  fullscreenExitLabel: 'Beenden',
+  fullscreenTocTitle: 'Inhaltsverzeichnis',
+  fullscreenPrevSectionTitle: 'Vorheriger Abschnitt ([)',
+  fullscreenNextSectionTitle: 'Nächster Abschnitt (])',
+  fullscreenFontDecreaseTitle: 'Schriftgröße verkleinern (-)',
+  fullscreenFontIncreaseTitle: 'Schriftgröße vergrößern (+)',
+  fullscreenFontResetTitle: 'Schriftgröße zurücksetzen (0)',
+  fullscreenWidthFullTitle: 'Auf volle Breite umschalten',
+  fullscreenWidthCenteredTitle: 'Auf zentrierte breite Ansicht umschalten',
+
+  contentWidthSectionTitle: 'Dokumentbreite',
+  contentWidthStandardLabel: 'Standard (960px)',
+  contentWidthWideLabel: 'Breit (1280px)',
+  contentWidthFullLabel: 'Volle Breite',
+  contentWidthHint:
+    'Immer horizontal zentriert; Breit ist für Monitore ab 27 Zoll optimiert.',
 };

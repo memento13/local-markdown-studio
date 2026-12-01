@@ -11,19 +11,15 @@ interface SidebarProps {
   width: number;
   activeTab: SidebarTab;
   sections: SectionNode[];
-  collapsedIds: Set<string>;
   currentFileUrl: string;
   currentFilePath: string;
   activeHeadingId: string;
   settings: ExtensionSettings;
-  scrollContainerRef: React.RefObject<HTMLDivElement | null>;
-  shadowRoot: ShadowRoot | null;
   t: Translator;
   onWidthPreview: (width: number) => void;
   onWidthCommit: (width: number) => void;
   onTabChange: (tab: SidebarTab) => void;
   onSelectHeading: (id: string) => void;
-  onActiveHeadingChange: (id: string) => void;
   onUpdateSettings: (partial: Partial<ExtensionSettings>) => void;
   onFileAccessDenied: () => void;
 }
@@ -33,19 +29,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   width,
   activeTab,
   sections,
-  collapsedIds,
   currentFileUrl,
   currentFilePath,
   activeHeadingId,
   settings,
-  scrollContainerRef,
-  shadowRoot,
   t,
   onWidthPreview,
   onWidthCommit,
   onTabChange,
   onSelectHeading,
-  onActiveHeadingChange,
   onUpdateSettings,
   onFileAccessDenied,
 }) => {
@@ -114,15 +106,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {activeTab === 'toc' ? (
           <TocTab
             sections={sections}
-            collapsedIds={collapsedIds}
             currentFilePath={currentFilePath}
             activeHeadingId={activeHeadingId}
             settings={settings}
-            scrollContainerRef={scrollContainerRef}
-            shadowRoot={shadowRoot}
             t={t}
             onSelectHeading={onSelectHeading}
-            onActiveHeadingChange={onActiveHeadingChange}
           />
         ) : (
           <ExplorerTab

@@ -146,4 +146,24 @@ export const es: TranslationMessages = {
   popupEnableFileAccess: 'Habilitar acceso a archivos',
   popupThemeLabel: 'Tema',
   popupOpenOptions: 'Abrir formato de arrastre y ajustes',
+
+  fullscreenEnterTitle: 'Modo pantalla completa para presentación y revisión de código (F)',
+  fullscreenLabel: 'Pantalla completa',
+  fullscreenExitTitle: 'Salir de pantalla completa (Esc / F)',
+  fullscreenExitLabel: 'Salir',
+  fullscreenTocTitle: 'Tabla de contenido',
+  fullscreenPrevSectionTitle: 'Sección anterior ([)',
+  fullscreenNextSectionTitle: 'Siguiente sección (])',
+  fullscreenFontDecreaseTitle: 'Reducir tamaño de fuente (-)',
+  fullscreenFontIncreaseTitle: 'Aumentar tamaño de fuente (+)',
+  fullscreenFontResetTitle: 'Restablecer tamaño de fuente (0)',
+  fullscreenWidthFullTitle: 'Cambiar a ancho completo',
+  fullscreenWidthCenteredTitle: 'Cambiar a ancho amplio centrado',
+
+  contentWidthSectionTitle: 'Ancho del documento',
+  contentWidthStandardLabel: 'Estándar (960px)',
+  contentWidthWideLabel: 'Ancho (1280px)',
+  contentWidthFullLabel: 'Ancho completo',
+  contentWidthHint:
+    'Siempre centrado horizontalmente; Ancho está optimizado para monitores de 27 pulgadas o más.',
 };

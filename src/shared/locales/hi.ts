@@ -146,4 +146,24 @@ export const hi: TranslationMessages = {
   popupEnableFileAccess: 'फ़ाइल URL पहुंच चालू करें',
   popupThemeLabel: 'थीम',
   popupOpenOptions: 'ड्रैग प्रारूप और सेटिंग्स खोलें',
+
+  fullscreenEnterTitle: 'प्रेजेंटेशन और कोड रिव्यू फ़ुलस्क्रीन मोड (F)',
+  fullscreenLabel: 'फ़ुलस्क्रीन',
+  fullscreenExitTitle: 'फ़ुलस्क्रीन से बाहर निकलें (Esc / F)',
+  fullscreenExitLabel: 'बाहर निकलें',
+  fullscreenTocTitle: 'विषय-सूची',
+  fullscreenPrevSectionTitle: 'पिछला अनुभाग ([)',
+  fullscreenNextSectionTitle: 'अगला अनुभाग (])',
+  fullscreenFontDecreaseTitle: 'फ़ॉन्ट आकार घटाएं (-)',
+  fullscreenFontIncreaseTitle: 'फ़ॉन्ट आकार बढ़ाएं (+)',
+  fullscreenFontResetTitle: 'फ़ॉन्ट आकार रीसेट करें (0)',
+  fullscreenWidthFullTitle: 'पूर्ण चौड़ाई पर स्विच करें',
+  fullscreenWidthCenteredTitle: 'केंद्रित चौड़े दृश्य पर स्विच करें',
+
+  contentWidthSectionTitle: 'दस्तावेज़ की चौड़ाई',
+  contentWidthStandardLabel: 'मानक (960px)',
+  contentWidthWideLabel: 'चौड़ा (1280px)',
+  contentWidthFullLabel: 'पूर्ण चौड़ाई',
+  contentWidthHint:
+    'हमेशा क्षैतिज रूप से केंद्रित रहता है; चौड़ा (1280px) 27-इंच और बड़े मॉनिटर के लिए अनुकूलित है।',
 };

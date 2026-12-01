@@ -146,4 +146,24 @@ export const hy: TranslationMessages = {
   popupEnableFileAccess: 'Միացնել ֆայլերի մուտքը',
   popupThemeLabel: 'Թեմա',
   popupOpenOptions: 'Բացել ձևաչափն ու կարգավորումները',
+
+  fullscreenEnterTitle: 'Լիաէկրան ներկայացման և կոդի դիտարկման ռեժիմ (F)',
+  fullscreenLabel: 'Լիաէկրան',
+  fullscreenExitTitle: 'Ելք լիաէկրան ռեժիմից (Esc / F)',
+  fullscreenExitLabel: 'Ելք',
+  fullscreenTocTitle: 'Բովանդակություն',
+  fullscreenPrevSectionTitle: 'Նախորդ բաժին ([)',
+  fullscreenNextSectionTitle: 'Հաջորդ բաժին (])',
+  fullscreenFontDecreaseTitle: 'Փոքրացնել տառաչափը (-)',
+  fullscreenFontIncreaseTitle: 'Մեծացնել տառաչափը (+)',
+  fullscreenFontResetTitle: 'Վերականգնել տառաչափը (0)',
+  fullscreenWidthFullTitle: 'Անցնել լրիվ լայնության',
+  fullscreenWidthCenteredTitle: 'Անցնել կենտրոնացված լայն տեսքի',
+
+  contentWidthSectionTitle: 'Փաստաթղթի լայնություն',
+  contentWidthStandardLabel: 'Ստանդարտ (960px)',
+  contentWidthWideLabel: 'Լայն (1280px)',
+  contentWidthFullLabel: 'Լրիվ լայնություն',
+  contentWidthHint:
+    'Միշտ հորիզոնական կենտրոնացված է. Լայնը օպտիմիզացված է 27 դյույմ և ավելի մեծ էկրանների համար։',
 };

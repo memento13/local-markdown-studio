@@ -146,4 +146,24 @@ export const ja: TranslationMessages = {
   popupEnableFileAccess: 'ファイルURLアクセスを有効化',
   popupThemeLabel: 'テーマ',
   popupOpenOptions: 'ドラッグ形式と詳細設定を開く',
+
+  fullscreenEnterTitle: 'プレゼン・コードレビュー用全画面モード (F)',
+  fullscreenLabel: '全画面',
+  fullscreenExitTitle: '全画面を終了 (Esc / F)',
+  fullscreenExitLabel: '終了',
+  fullscreenTocTitle: '目次を開閉',
+  fullscreenPrevSectionTitle: '前のセクション ([)',
+  fullscreenNextSectionTitle: '次のセクション (])',
+  fullscreenFontDecreaseTitle: '文字サイズを縮小 (-)',
+  fullscreenFontIncreaseTitle: '文字サイズを拡大 (+)',
+  fullscreenFontResetTitle: '文字サイズをリセット (0)',
+  fullscreenWidthFullTitle: '全幅表示に切り替え',
+  fullscreenWidthCenteredTitle: '中央寄せワイド幅に切り替え',
+
+  contentWidthSectionTitle: 'ドキュメントの表示幅',
+  contentWidthStandardLabel: '標準 (960px)',
+  contentWidthWideLabel: 'ワイド (1280px)',
+  contentWidthFullLabel: '全幅 (100%)',
+  contentWidthHint:
+    '常に中央に配置され、ワイド(1280px)は27インチ以上のモニターに最適化されています。',
 };

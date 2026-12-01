@@ -146,4 +146,24 @@ export const ro: TranslationMessages = {
   popupEnableFileAccess: 'Activează accesul la fișiere',
   popupThemeLabel: 'Temă',
   popupOpenOptions: 'Deschide format drag & setări',
+
+  fullscreenEnterTitle: 'Mod ecran complet pentru prezentare și code review (F)',
+  fullscreenLabel: 'Ecran complet',
+  fullscreenExitTitle: 'Ieși din ecran complet (Esc / F)',
+  fullscreenExitLabel: 'Ieșire',
+  fullscreenTocTitle: 'Cuprins',
+  fullscreenPrevSectionTitle: 'Secțiunea anterioară ([)',
+  fullscreenNextSectionTitle: 'Secțiunea următoare (])',
+  fullscreenFontDecreaseTitle: 'Micșorează fontul (-)',
+  fullscreenFontIncreaseTitle: 'Mărește fontul (+)',
+  fullscreenFontResetTitle: 'Resetează fontul (0)',
+  fullscreenWidthFullTitle: 'Comută la lățime completă',
+  fullscreenWidthCenteredTitle: 'Comută la lățime mare centrată',
+
+  contentWidthSectionTitle: 'Lățime document',
+  contentWidthStandardLabel: 'Standard (960px)',
+  contentWidthWideLabel: 'Larg (1280px)',
+  contentWidthFullLabel: 'Lățime completă',
+  contentWidthHint:
+    'Întotdeauna centrat orizontal; Larg este optimizat pentru monitoare de 27 inchi și mai mari.',
 };

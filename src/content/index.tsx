@@ -7,6 +7,7 @@ import hljsLightCss from 'highlight.js/styles/github.css?inline';
 import hljsDarkCss from 'highlight.js/styles/github-dark.css?inline';
 import type { ResolvedTheme } from '../shared/types';
 import { fileUrlToOsPath, getFileName } from './utils/pathUtils';
+import { applyFavicon } from './utils/favicon';
 import { App } from './components/App';
 
 const HOST_ID = 'local-markdown-studio-host';
@@ -57,6 +58,7 @@ function mountMarkdownViewer(): void {
   if (decodedFileName) {
     document.title = decodedFileName;
   }
+  applyFavicon(document, typeof __FAVICON_DATA_URL__ !== 'undefined' ? __FAVICON_DATA_URL__ : '');
 
   // Hide original raw <pre> elements cleanly while keeping DOM intact
   Array.from(document.body.children).forEach((child) => {

@@ -146,4 +146,24 @@ export const fi: TranslationMessages = {
   popupEnableFileAccess: 'Salli tiedostojen URL-käyttö',
   popupThemeLabel: 'Teema',
   popupOpenOptions: 'Avaa pudotusmuoto ja asetukset',
+
+  fullscreenEnterTitle: 'Esitys- ja koodikatselmointitila koko näytöllä (F)',
+  fullscreenLabel: 'Koko näyttö',
+  fullscreenExitTitle: 'Poistu koko näytöstä (Esc / F)',
+  fullscreenExitLabel: 'Poistu',
+  fullscreenTocTitle: 'Sisällysluettelo',
+  fullscreenPrevSectionTitle: 'Edellinen osio ([)',
+  fullscreenNextSectionTitle: 'Seuraava osio (])',
+  fullscreenFontDecreaseTitle: 'Pienennä fonttikokoa (-)',
+  fullscreenFontIncreaseTitle: 'Suurenna fonttikokoa (+)',
+  fullscreenFontResetTitle: 'Palauta fonttikoko (0)',
+  fullscreenWidthFullTitle: 'Vaihda täyteen leveyteen',
+  fullscreenWidthCenteredTitle: 'Vaihda keskitettyyn leveään näkymään',
+
+  contentWidthSectionTitle: 'Asiakirjan leveys',
+  contentWidthStandardLabel: 'Vakio (960px)',
+  contentWidthWideLabel: 'Leveä (1280px)',
+  contentWidthFullLabel: 'Täysi leveys',
+  contentWidthHint:
+    'Aina vaakasuunnassa keskitetty; Leveä on optimoitu 27 tuuman ja sitä suuremmille näytöille.',
 };

@@ -3,6 +3,7 @@ export type ResolvedTheme = 'light' | 'dark';
 export type EscapeMode = 'quote' | 'backslash' | 'raw';
 export type PresetId = 'default' | 'ai-cli' | 'custom';
 export type SidebarTab = 'toc' | 'explorer';
+export type ContentWidth = 'standard' | 'wide' | 'full';
 
 export type SupportedLocale =
   | 'en'
@@ -30,6 +31,7 @@ export interface ExtensionSettings {
   sidebarWidth: number;
   sidebarOpen: boolean;
   activeTab: SidebarTab;
+  contentWidth: ContentWidth;
 }
 
 export interface DirectoryEntry {

@@ -11,6 +11,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Presentation,
   Settings,
   Sun,
   X,
@@ -42,8 +43,25 @@ import {
   getFileName,
   getParentDirUrl,
 } from '../utils/pathUtils';
+import { FullscreenHud } from './FullscreenHud';
 import { MarkdownView } from './MarkdownView';
 import { Sidebar } from './Sidebar';
+
+function isEditableTarget(e: KeyboardEvent): boolean {
+  const target = (typeof e.composedPath === 'function' ? e.composedPath()[0] : e.target) as
+    | HTMLElement
+    | null
+    | undefined;
+  if (!target) return false;
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  ) {
+    return true;
+  }
+  return Boolean(target.isContentEditable);
+}
 
 interface AppProps {
   rawMarkdown: string;
@@ -68,11 +86,18 @@ export const App: React.FC<AppProps> = ({
   const [showRaw, setShowRaw] = useState(false);
   const [showFileAccessBanner, setShowFileAccessBanner] = useState(false);
   const [copiedPath, setCopiedPath] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [presentationScale, setPresentationScale] = useState(1);
+  const [fullscreenFullWidth, setFullscreenFullWidth] = useState(false);
+  const [fullscreenTocOpen, setFullscreenTocOpen] = useState(false);
+  const [hudHighlighted, setHudHighlighted] = useState(false);
 
   const locale = useMemo(() => resolveLocale(settings.language), [settings.language]);
   const t = useMemo(() => createTranslator(locale), [locale]);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const hudTimerRef = useRef<number | null>(null);
+  const wasBrowserFullscreenRef = useRef(false);
   const isLocalFile = documentUrl.startsWith('file://');
   const currentFilePath = useMemo(() => fileUrlToOsPath(documentUrl), [documentUrl]);
   const currentFileName = useMemo(() => getFileName(currentFilePath), [currentFilePath]);
@@ -144,24 +169,39 @@ export const App: React.FC<AppProps> = ({
     }
   }, [isLocalFile]);
 
+  useEffect(() => {
+    const rootEl = scrollContainerRef.current;
+    if (!rootEl || showRaw) return;
+
+    const headings = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('.lms-heading-content[id]'),
+    );
+    if (headings.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const id = visible[0].target.getAttribute('id');
+          if (id) setActiveHeadingId(id);
+        }
+      },
+      {
+        root: rootEl,
+        rootMargin: '-12px 0px -72% 0px',
+        threshold: [0, 1],
+      },
+    );
+
+    headings.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [groupedDoc.sections, collapsedIds, showRaw]);
+
   const handleUpdateSettings = useCallback((partial: Partial<ExtensionSettings>) => {
     setSettings((prev) => ({ ...prev, ...partial }));
     saveSettings(partial);
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault();
-        setSettings((prev) => {
-          const nextOpen = !prev.sidebarOpen;
-          saveSettings({ sidebarOpen: nextOpen });
-          return { ...prev, sidebarOpen: nextOpen };
-        });
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const handleToggleCollapse = useCallback((id: string) => {
@@ -173,11 +213,15 @@ export const App: React.FC<AppProps> = ({
     });
   }, []);
 
-  const handleExpandAll = () => setCollapsedIds(new Set());
-  const handleCollapseAll = () =>
-    setCollapsedIds(new Set(collectAllSectionIds(groupedDoc.sections)));
-  const handleCollapseFromH2 = () =>
-    setCollapsedIds(new Set(collectSectionIdsFromLevel(groupedDoc.sections, 2)));
+  const handleExpandAll = useCallback(() => setCollapsedIds(new Set()), []);
+  const handleCollapseAll = useCallback(
+    () => setCollapsedIds(new Set(collectAllSectionIds(groupedDoc.sections))),
+    [groupedDoc.sections],
+  );
+  const handleCollapseFromH2 = useCallback(
+    () => setCollapsedIds(new Set(collectSectionIdsFromLevel(groupedDoc.sections, 2))),
+    [groupedDoc.sections],
+  );
 
   const handleNavigateHeading = useCallback(
     (targetId: string) => {
@@ -202,6 +246,159 @@ export const App: React.FC<AppProps> = ({
     [headingAncestorMap, shadowRoot],
   );
 
+  const navigateSectionDelta = useCallback(
+    (delta: -1 | 1) => {
+      const headings = groupedDoc.flatHeadings;
+      if (headings.length === 0) return;
+      const currentIdx = headings.findIndex((h) => h.id === activeHeadingId);
+      const baseIdx = currentIdx === -1 ? (delta > 0 ? -1 : 0) : currentIdx;
+      const nextIdx = Math.min(headings.length - 1, Math.max(0, baseIdx + delta));
+      handleNavigateHeading(headings[nextIdx].id);
+    },
+    [groupedDoc.flatHeadings, activeHeadingId, handleNavigateHeading],
+  );
+
+  const zoomIn = useCallback(
+    () => setPresentationScale((s) => Math.min(1.6, +(s + 0.1).toFixed(2))),
+    [],
+  );
+  const zoomOut = useCallback(
+    () => setPresentationScale((s) => Math.max(0.85, +(s - 0.1).toFixed(2))),
+    [],
+  );
+  const zoomReset = useCallback(() => setPresentationScale(1), []);
+
+  const enterFullscreen = useCallback(() => {
+    setIsFullscreen(true);
+    setFullscreenFullWidth(settings.contentWidth === 'full');
+    setFullscreenTocOpen(false);
+    setHudHighlighted(true);
+
+    if (hudTimerRef.current !== null) {
+      window.clearTimeout(hudTimerRef.current);
+    }
+    hudTimerRef.current = window.setTimeout(() => {
+      setHudHighlighted(false);
+      hudTimerRef.current = null;
+    }, 2500);
+
+    try {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } catch {
+      // Fallback gracefully if browser Fullscreen API is unavailable
+    }
+  }, [settings.contentWidth]);
+
+  const exitFullscreen = useCallback(() => {
+    if (hudTimerRef.current !== null) {
+      window.clearTimeout(hudTimerRef.current);
+      hudTimerRef.current = null;
+    }
+    setHudHighlighted(false);
+    setIsFullscreen(false);
+    setFullscreenTocOpen(false);
+
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hudTimerRef.current !== null) {
+        window.clearTimeout(hudTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      const hasFullscreenEl = Boolean(document.fullscreenElement);
+      if (wasBrowserFullscreenRef.current && !hasFullscreenEl) {
+        setIsFullscreen(false);
+        setFullscreenTocOpen(false);
+        setHudHighlighted(false);
+      }
+      wasBrowserFullscreenRef.current = hasFullscreenEl;
+    };
+
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && !isFullscreen) {
+        e.preventDefault();
+        setSettings((prev) => {
+          const nextOpen = !prev.sidebarOpen;
+          saveSettings({ sidebarOpen: nextOpen });
+          return { ...prev, sidebarOpen: nextOpen };
+        });
+        return;
+      }
+
+      if (isEditableTarget(e)) return;
+
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        if (isFullscreen) {
+          exitFullscreen();
+        } else {
+          enterFullscreen();
+        }
+        return;
+      }
+
+      if (!isFullscreen) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (fullscreenTocOpen) {
+          setFullscreenTocOpen(false);
+        } else {
+          exitFullscreen();
+        }
+        return;
+      }
+
+      if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.key === '=' || e.key === '+') {
+          e.preventDefault();
+          zoomIn();
+        } else if (e.key === '-') {
+          e.preventDefault();
+          zoomOut();
+        } else if (e.key === '0') {
+          e.preventDefault();
+          zoomReset();
+        } else if (e.key === '[') {
+          e.preventDefault();
+          navigateSectionDelta(-1);
+        } else if (e.key === ']') {
+          e.preventDefault();
+          navigateSectionDelta(1);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    isFullscreen,
+    fullscreenTocOpen,
+    enterFullscreen,
+    exitFullscreen,
+    zoomIn,
+    zoomOut,
+    zoomReset,
+    navigateSectionDelta,
+  ]);
+
   const cycleTheme = () => {
     const order: ThemeMode[] = ['system', 'light', 'dark'];
     const idx = order.indexOf(settings.theme);
@@ -223,13 +420,26 @@ export const App: React.FC<AppProps> = ({
 
   const isDark = resolvedTheme === 'dark';
 
+  const contentMaxWidthClass = isFullscreen
+    ? fullscreenFullWidth
+      ? 'max-w-none'
+      : 'max-w-[1400px]'
+    : settings.contentWidth === 'standard'
+      ? 'max-w-[960px]'
+      : settings.contentWidth === 'full'
+        ? 'max-w-none'
+        : 'max-w-[1280px]';
+
   return (
     <div
       lang={locale}
-      className={`lms-root ${isDark ? 'dark' : ''} fixed inset-0 flex flex-col bg-white dark:bg-[#0d1117] text-slate-900 dark:text-slate-100`}
+      className={`lms-root ${isDark ? 'dark' : ''} ${
+        isFullscreen ? 'is-fullscreen' : ''
+      } fixed inset-0 flex flex-col bg-white dark:bg-[#0d1117] text-slate-900 dark:text-slate-100`}
     >
       {/* Top Toolbar */}
-      <header className="shrink-0 h-12 px-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-[#161b22] flex items-center justify-between gap-2">
+      {!isFullscreen && (
+        <header className="shrink-0 h-12 px-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-[#161b22] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -335,6 +545,16 @@ export const App: React.FC<AppProps> = ({
 
           <button
             type="button"
+            onClick={enterFullscreen}
+            title={t('fullscreenEnterTitle')}
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium cursor-pointer"
+          >
+            <Presentation className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">{t('fullscreenLabel')}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_PAGE' })}
             title={t('openSettingsTitle')}
             className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
@@ -342,10 +562,11 @@ export const App: React.FC<AppProps> = ({
             <Settings className="w-4 h-4" />
           </button>
         </div>
-      </header>
+        </header>
+      )}
 
       {/* File Access Onboarding Banner */}
-      {showFileAccessBanner && (
+      {!isFullscreen && showFileAccessBanner && (
         <div className="shrink-0 px-4 py-2 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
           <div className="flex items-center gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -377,34 +598,37 @@ export const App: React.FC<AppProps> = ({
 
       {/* Main Split View */}
       <div className="flex-1 min-h-0 flex">
-        <Sidebar
-          open={settings.sidebarOpen}
-          width={sidebarWidth}
-          activeTab={settings.activeTab}
-          sections={groupedDoc.sections}
-          collapsedIds={collapsedIds}
-          currentFileUrl={documentUrl}
-          currentFilePath={currentFilePath}
-          activeHeadingId={activeHeadingId}
-          settings={settings}
-          scrollContainerRef={scrollContainerRef}
-          shadowRoot={shadowRoot}
-          t={t}
-          onWidthPreview={setSidebarWidth}
-          onWidthCommit={(w) => handleUpdateSettings({ sidebarWidth: w })}
-          onTabChange={(tab) => handleUpdateSettings({ activeTab: tab })}
-          onSelectHeading={handleNavigateHeading}
-          onActiveHeadingChange={setActiveHeadingId}
-          onUpdateSettings={handleUpdateSettings}
-          onFileAccessDenied={() => setShowFileAccessBanner(true)}
-        />
+        {!isFullscreen && (
+          <Sidebar
+            open={settings.sidebarOpen}
+            width={sidebarWidth}
+            activeTab={settings.activeTab}
+            sections={groupedDoc.sections}
+            currentFileUrl={documentUrl}
+            currentFilePath={currentFilePath}
+            activeHeadingId={activeHeadingId}
+            settings={settings}
+            t={t}
+            onWidthPreview={setSidebarWidth}
+            onWidthCommit={(w) => handleUpdateSettings({ sidebarWidth: w })}
+            onTabChange={(tab) => handleUpdateSettings({ activeTab: tab })}
+            onSelectHeading={handleNavigateHeading}
+            onUpdateSettings={handleUpdateSettings}
+            onFileAccessDenied={() => setShowFileAccessBanner(true)}
+          />
+        )}
 
         <main
           ref={scrollContainerRef}
+          style={{
+            ['--lms-font-scale' as string]: isFullscreen ? String(presentationScale) : '1',
+          }}
           className="flex-1 min-w-0 h-full overflow-y-auto lms-scroll bg-white dark:bg-[#0d1117]"
         >
           {showRaw ? (
-            <pre className="max-w-[920px] mx-auto px-8 py-8 text-xs sm:text-sm font-mono whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200 leading-relaxed">
+            <pre
+              className={`lms-raw-view w-full mx-auto px-10 sm:px-14 py-8 pb-24 font-mono whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200 leading-relaxed ${contentMaxWidthClass}`}
+            >
               {rawMarkdown}
             </pre>
           ) : (
@@ -414,6 +638,7 @@ export const App: React.FC<AppProps> = ({
               shadowRoot={shadowRoot}
               collapsedIds={collapsedIds}
               locale={locale}
+              maxWidthClass={contentMaxWidthClass}
               t={t}
               onToggleCollapse={handleToggleCollapse}
               onNavigateAnchor={handleNavigateHeading}
@@ -421,6 +646,34 @@ export const App: React.FC<AppProps> = ({
           )}
         </main>
       </div>
+
+      {isFullscreen && (
+        <FullscreenHud
+          fileName={currentFileName}
+          sections={groupedDoc.sections}
+          flatHeadings={groupedDoc.flatHeadings}
+          currentFilePath={currentFilePath}
+          activeHeadingId={activeHeadingId}
+          settings={settings}
+          scale={presentationScale}
+          isFullWidth={fullscreenFullWidth}
+          tocOpen={fullscreenTocOpen}
+          highlighted={hudHighlighted}
+          t={t}
+          onToggleToc={() => setFullscreenTocOpen((v) => !v)}
+          onSelectHeading={handleNavigateHeading}
+          onPrevSection={() => navigateSectionDelta(-1)}
+          onNextSection={() => navigateSectionDelta(1)}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onZoomReset={zoomReset}
+          onToggleFullWidth={() => setFullscreenFullWidth((v) => !v)}
+          onCycleTheme={cycleTheme}
+          onExpandAll={handleExpandAll}
+          onCollapseFromH2={handleCollapseFromH2}
+          onExit={exitFullscreen}
+        />
+      )}
     </div>
   );
 };

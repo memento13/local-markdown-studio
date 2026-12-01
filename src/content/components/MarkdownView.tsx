@@ -13,6 +13,7 @@ interface MarkdownViewProps {
   shadowRoot: ShadowRoot | null;
   collapsedIds: Set<string>;
   locale: SupportedLocale;
+  maxWidthClass?: string;
   t: Translator;
   onToggleCollapse: (id: string) => void;
   onNavigateAnchor: (targetId: string) => void;
@@ -137,6 +138,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
   shadowRoot,
   collapsedIds,
   locale,
+  maxWidthClass = 'max-w-[1280px]',
   t,
   onToggleCollapse,
   onNavigateAnchor,
@@ -180,29 +182,28 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
   );
 
   return (
-    <article
-      onClick={handleContainerClick}
-      className="markdown-body max-w-[920px] mx-auto px-10 py-8 pb-24"
-    >
-      <ChunkList
-        chunks={doc.preamble}
-        isDark={isDark}
-        shadowRoot={shadowRoot}
-        locale={locale}
-        t={t}
-      />
-      {doc.sections.map((section) => (
-        <SectionView
-          key={section.id}
-          node={section}
+    <div className={`w-full mx-auto px-10 sm:px-14 py-8 pb-24 ${maxWidthClass}`}>
+      <article onClick={handleContainerClick} className="markdown-body">
+        <ChunkList
+          chunks={doc.preamble}
           isDark={isDark}
           shadowRoot={shadowRoot}
-          collapsedIds={collapsedIds}
           locale={locale}
           t={t}
-          onToggleCollapse={onToggleCollapse}
         />
-      ))}
-    </article>
+        {doc.sections.map((section) => (
+          <SectionView
+            key={section.id}
+            node={section}
+            isDark={isDark}
+            shadowRoot={shadowRoot}
+            collapsedIds={collapsedIds}
+            locale={locale}
+            t={t}
+            onToggleCollapse={onToggleCollapse}
+          />
+        ))}
+      </article>
+    </div>
   );
 };

@@ -153,6 +153,28 @@ export const en = {
   popupEnableFileAccess: 'Enable File URL Access',
   popupThemeLabel: 'Theme',
   popupOpenOptions: 'Open Drag Format & Settings',
+
+  // Fullscreen presentation & code review mode
+  fullscreenEnterTitle: 'Fullscreen presentation & code review mode (F)',
+  fullscreenLabel: 'Fullscreen',
+  fullscreenExitTitle: 'Exit fullscreen (Esc / F)',
+  fullscreenExitLabel: 'Exit',
+  fullscreenTocTitle: 'Table of contents',
+  fullscreenPrevSectionTitle: 'Previous section ([)',
+  fullscreenNextSectionTitle: 'Next section (])',
+  fullscreenFontDecreaseTitle: 'Decrease font size (-)',
+  fullscreenFontIncreaseTitle: 'Increase font size (+)',
+  fullscreenFontResetTitle: 'Reset font size (0)',
+  fullscreenWidthFullTitle: 'Switch to full width',
+  fullscreenWidthCenteredTitle: 'Switch to centered wide width',
+
+  // Document width settings
+  contentWidthSectionTitle: 'Document Width',
+  contentWidthStandardLabel: 'Standard (960px)',
+  contentWidthWideLabel: 'Wide (1280px)',
+  contentWidthFullLabel: 'Full Width',
+  contentWidthHint:
+    'Always centered horizontally; Wide is optimized for 27-inch and larger monitors.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
