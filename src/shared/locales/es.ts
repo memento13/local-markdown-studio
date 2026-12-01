@@ -182,4 +182,6 @@ export const es: TranslationMessages = {
   diagramActionFailed: 'No se pudo procesar la imagen del diagrama',
   imageModalTitle: 'Imagen',
   imageContextSave: 'Guardar imagen como...',
+  diagramShowSourceTitle: 'Ver código fuente original',
+  diagramShowDiagramTitle: 'Ver diagrama renderizado',
 };

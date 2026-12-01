@@ -183,4 +183,6 @@ export const de: TranslationMessages = {
   diagramActionFailed: 'Diagrammbild konnte nicht verarbeitet werden',
   imageModalTitle: 'Bild',
   imageContextSave: 'Bild speichern unter...',
+  diagramShowSourceTitle: 'Quellcode anzeigen',
+  diagramShowDiagramTitle: 'Gerendertes Diagramm anzeigen',
 };

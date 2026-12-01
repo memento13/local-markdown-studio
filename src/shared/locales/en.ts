@@ -192,6 +192,8 @@ export const en = {
   diagramActionFailed: 'Could not process diagram image',
   imageModalTitle: 'Image',
   imageContextSave: 'Save image as...',
+  diagramShowSourceTitle: 'View original source',
+  diagramShowDiagramTitle: 'View rendered diagram',
 } as const;
 
 export type TranslationKey = keyof typeof en;

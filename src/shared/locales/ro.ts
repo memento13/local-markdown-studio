@@ -182,4 +182,6 @@ export const ro: TranslationMessages = {
   diagramActionFailed: 'Imaginea diagramei nu a putut fi procesată',
   imageModalTitle: 'Imagine',
   imageContextSave: 'Salvează imaginea ca...',
+  diagramShowSourceTitle: 'Afișează sursa originală',
+  diagramShowDiagramTitle: 'Afișează diagrama randată',
 };

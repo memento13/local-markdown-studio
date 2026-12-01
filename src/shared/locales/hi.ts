@@ -182,4 +182,6 @@ export const hi: TranslationMessages = {
   diagramActionFailed: 'आरेख छवि संसाधित नहीं हो सकी',
   imageModalTitle: 'छवि',
   imageContextSave: 'छवि इस रूप में सहेजें...',
+  diagramShowSourceTitle: 'मूल स्रोत कोड देखें',
+  diagramShowDiagramTitle: 'रेंडर किया गया आरेख देखें',
 };

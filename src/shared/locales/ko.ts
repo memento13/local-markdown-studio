@@ -182,4 +182,6 @@ export const ko: TranslationMessages = {
   diagramActionFailed: '이미지 처리에 실패했습니다',
   imageModalTitle: '이미지',
   imageContextSave: '다른 이름으로 이미지 저장...',
+  diagramShowSourceTitle: '원본 소스 보기',
+  diagramShowDiagramTitle: '다이어그램 보기',
 };

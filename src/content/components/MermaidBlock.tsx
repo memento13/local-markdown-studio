@@ -1,11 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, AlertTriangle, Check, Maximize2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import type { Translator } from '../../shared/i18n';
 import type { SupportedLocale } from '../../shared/types';
 import { renderMermaid } from '../parser/mermaidRunner';
-import { DiagramContextMenu } from './DiagramContextMenu';
-import { DiagramLightbox } from './DiagramLightbox';
-import { useDiagramActions } from './useDiagramActions';
+import { DiagramBlockCard } from './DiagramBlockCard';
 
 interface MermaidBlockProps {
   id: string;
@@ -27,28 +25,6 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
   const [svg, setSvg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
-  const inlineSvgRef = useRef<HTMLDivElement | null>(null);
-  const svgInnerHtml = useMemo(() => (svg ? { __html: svg } : undefined), [svg]);
-
-  const getSvgSource = useCallback((): SVGSVGElement | string | null => {
-    return inlineSvgRef.current?.querySelector('svg') ?? svg;
-  }, [svg]);
-
-  const {
-    contextMenu,
-    setContextMenu,
-    toast,
-    handleCopyImage,
-    handleSavePng,
-    handleSaveSvg,
-    handleCopySvg,
-  } = useDiagramActions({
-    getSvgSource,
-    isDark,
-    defaultFileName: 'mermaid-diagram',
-    t,
-  });
 
   useEffect(() => {
     let cancelled = false;
@@ -99,71 +75,14 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({
   }
 
   return (
-    <>
-      <div className="group relative my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 p-4 transition-colors">
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          title={t('zoomActionTitle')}
-          className="absolute right-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity hover:text-sky-600 dark:hover:text-sky-400 shadow-sm cursor-pointer"
-        >
-          <Maximize2 className="w-3.5 h-3.5" />
-          <span>{t('zoomAction')}</span>
-        </button>
-
-        <div
-          ref={inlineSvgRef}
-          onClick={() => setModalOpen(true)}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setContextMenu({ x: e.clientX, y: e.clientY });
-          }}
-          className="lms-mermaid-svg cursor-zoom-in overflow-x-auto"
-          dangerouslySetInnerHTML={svgInnerHtml}
-        />
-      </div>
-
-      {contextMenu && (
-        <DiagramContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          t={t}
-          onSavePng={handleSavePng}
-          onCopyImage={handleCopyImage}
-          onSaveSvg={handleSaveSvg}
-          onCopySvg={handleCopySvg}
-          onClose={() => setContextMenu(null)}
-        />
-      )}
-
-      {toast && (
-        <div
-          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[2147483647] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full shadow-xl border text-xs font-medium pointer-events-none ${
-            toast.isError
-              ? 'bg-red-950/95 border-red-700 text-red-200'
-              : 'bg-slate-900/95 border-slate-700 text-slate-100'
-          }`}
-        >
-          {toast.isError ? (
-            <AlertCircle className="w-3.5 h-3.5 text-red-400 shrink-0" />
-          ) : (
-            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          )}
-          <span>{toast.message}</span>
-        </div>
-      )}
-
-      {modalOpen && (
-        <DiagramLightbox
-          title={t('mermaidModalTitle')}
-          svg={svg}
-          isDark={isDark}
-          defaultFileName="mermaid-diagram"
-          t={t}
-          onClose={() => setModalOpen(false)}
-        />
-      )}
-    </>
+    <DiagramBlockCard
+      languageLabel="MERMAID"
+      modalTitle={t('mermaidModalTitle')}
+      defaultFileName="mermaid-diagram"
+      code={code}
+      svg={svg}
+      isDark={isDark}
+      t={t}
+    />
   );
 };

@@ -182,4 +182,6 @@ export const hy: TranslationMessages = {
   diagramActionFailed: 'Հնարավոր չեղավ մշակել դիագրամի պատկերը',
   imageModalTitle: 'Պատկեր',
   imageContextSave: 'Պահպանել պատկերը որպես...',
+  diagramShowSourceTitle: 'Դիտել սկզբնական կոդը',
+  diagramShowDiagramTitle: 'Դիտել պատկերված դիագրամը',
 };

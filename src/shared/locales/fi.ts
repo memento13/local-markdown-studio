@@ -182,4 +182,6 @@ export const fi: TranslationMessages = {
   diagramActionFailed: 'Kaaviokuvan käsittely epäonnistui',
   imageModalTitle: 'Kuva',
   imageContextSave: 'Tallenna kuva nimellä...',
+  diagramShowSourceTitle: 'Näytä alkuperäinen lähdekoodi',
+  diagramShowDiagramTitle: 'Näytä renderöity kaavio',
 };

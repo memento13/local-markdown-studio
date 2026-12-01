@@ -182,4 +182,6 @@ export const ja: TranslationMessages = {
   diagramActionFailed: '図の画像を処理できませんでした',
   imageModalTitle: '画像',
   imageContextSave: '名前を付けて画像を保存...',
+  diagramShowSourceTitle: '元のソースを表示',
+  diagramShowDiagramTitle: 'レンダリングされた図を表示',
 };
