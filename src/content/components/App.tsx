@@ -102,6 +102,7 @@ export const App: React.FC<AppProps> = ({
   const hudTimerRef = useRef<number | null>(null);
   const wasBrowserFullscreenRef = useRef(false);
   const initialHashHandledRef = useRef(false);
+  const programmaticScrollUntilRef = useRef(0);
   const isLocalFile = documentUrl.startsWith('file://');
   const currentFilePath = useMemo(() => fileUrlToOsPath(documentUrl), [documentUrl]);
   const currentFileName = useMemo(() => getFileName(currentFilePath), [currentFilePath]);
@@ -188,6 +189,7 @@ export const App: React.FC<AppProps> = ({
 
     const observer = new IntersectionObserver(
       (entries) => {
+        if (Date.now() < programmaticScrollUntilRef.current) return;
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
@@ -241,6 +243,7 @@ export const App: React.FC<AppProps> = ({
         return next;
       });
       setActiveHeadingId(targetId);
+      programmaticScrollUntilRef.current = Date.now() + 650;
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -415,6 +418,10 @@ export const App: React.FC<AppProps> = ({
 
       if (!isFullscreen) return;
 
+      if (shadowRoot.querySelector('[data-lms-lightbox="true"]')) {
+        return;
+      }
+
       if (e.key === 'Escape') {
         e.preventDefault();
         if (fullscreenTocOpen) {
@@ -425,7 +432,7 @@ export const App: React.FC<AppProps> = ({
         return;
       }
 
-      if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         if (e.key === '=' || e.key === '+') {
           e.preventDefault();
           zoomIn();
@@ -435,10 +442,16 @@ export const App: React.FC<AppProps> = ({
         } else if (e.key === '0') {
           e.preventDefault();
           zoomReset();
-        } else if (e.key === '[') {
+        } else if (
+          groupedDoc.flatHeadings.length > 0 &&
+          (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === '[')
+        ) {
           e.preventDefault();
           navigateSectionDelta(-1);
-        } else if (e.key === ']') {
+        } else if (
+          groupedDoc.flatHeadings.length > 0 &&
+          (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ']')
+        ) {
           e.preventDefault();
           navigateSectionDelta(1);
         }
@@ -450,6 +463,8 @@ export const App: React.FC<AppProps> = ({
   }, [
     isFullscreen,
     fullscreenTocOpen,
+    groupedDoc.flatHeadings.length,
+    shadowRoot,
     enterFullscreen,
     exitFullscreen,
     zoomIn,

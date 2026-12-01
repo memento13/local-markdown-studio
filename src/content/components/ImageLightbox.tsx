@@ -165,6 +165,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
 
   return (
     <div
+      data-lms-lightbox="true"
       className="fixed inset-0 z-[2147483640] flex flex-col bg-slate-950/85 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
