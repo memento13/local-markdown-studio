@@ -16,6 +16,8 @@ interface PlantUmlEngine {
 }
 
 let enginePromise: Promise<PlantUmlEngine> | null = null;
+let renderQueue: Promise<unknown> = Promise.resolve();
+let activeLocale: SupportedLocale = resolveLocale('auto');
 
 /**
  * Normalizes PlantUML source text:
@@ -23,7 +25,7 @@ let enginePromise: Promise<PlantUmlEngine> | null = null;
  * - Auto-wraps bare body lines in `@startuml ... @enduml` when no `@start...` directive is present.
  */
 export function normalizePlantUmlSource(code: string): string {
-  const trimmed = code.trim();
+  const trimmed = code.replace(/^\uFEFF/, '').trim();
   if (!trimmed) return '';
 
   const nonCommentLines = trimmed
@@ -50,6 +52,14 @@ export function extractPlantUmlErrorFromSvg(
 
   const decode = (s: string) =>
     s
+      .replace(/&#(\d+);/g, (_m, dec: string) => {
+        const cp = Number.parseInt(dec, 10);
+        return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+      })
+      .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex: string) => {
+        const cp = Number.parseInt(hex, 16);
+        return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+      })
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&amp;/g, '&')
@@ -83,7 +93,7 @@ function resolveVizGlobal(mod: unknown): unknown {
   return g.Viz ?? record?.default ?? mod;
 }
 
-async function loadPlantUmlEngine(locale: SupportedLocale): Promise<PlantUmlEngine> {
+async function loadPlantUmlEngine(): Promise<PlantUmlEngine> {
   if (!enginePromise) {
     enginePromise = (async () => {
       const g = globalThis as Record<string, unknown>;
@@ -95,7 +105,7 @@ async function loadPlantUmlEngine(locale: SupportedLocale): Promise<PlantUmlEngi
           _ok: () => void,
           err: (msg: string) => void,
         ) => {
-          err(translate(locale, 'plantumlOfflineStdlibError', { url }));
+          err(translate(activeLocale, 'plantumlOfflineStdlibError', { url }));
         };
       }
 
@@ -126,77 +136,83 @@ async function loadPlantUmlEngine(locale: SupportedLocale): Promise<PlantUmlEngi
 /**
  * Renders a PlantUML diagram 100% locally and offline using `@plantuml/core` (TeaVM + Viz.js).
  */
-export async function renderPlantUml(
+export function renderPlantUml(
   code: string,
   isDark: boolean,
   locale: SupportedLocale = resolveLocale('auto'),
 ): Promise<PlantUmlRenderResult> {
-  const normalized = normalizePlantUmlSource(code);
-  if (!normalized) {
-    return { ok: false, error: translate(locale, 'plantumlEmptyError') };
-  }
+  const task = renderQueue.then(async (): Promise<PlantUmlRenderResult> => {
+    activeLocale = locale;
+    const normalized = normalizePlantUmlSource(code);
+    if (!normalized) {
+      return { ok: false, error: translate(locale, 'plantumlEmptyError') };
+    }
 
-  try {
-    const engine = await loadPlantUmlEngine(locale);
-    const lines = normalized.split(/\r?\n/);
+    try {
+      const engine = await loadPlantUmlEngine();
+      const lines = normalized.split(/\r?\n/);
 
-    const rawSvg = await new Promise<string>((resolve, reject) => {
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          reject(new Error(translate(locale, 'plantumlTimeoutError')));
-        }
-      }, 20000);
+      const rawSvg = await new Promise<string>((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            reject(new Error(translate(locale, 'plantumlTimeoutError')));
+          }
+        }, 20000);
 
-      try {
-        engine.renderToString(
-          lines,
-          (svg) => {
-            if (settled) return;
+        try {
+          engine.renderToString(
+            lines,
+            (svg) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              resolve(svg);
+            },
+            (message) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              reject(new Error(message || translate(locale, 'plantumlSyntaxError')));
+            },
+            { dark: isDark, maxSvgSize: 8192 },
+          );
+        } catch (callErr) {
+          if (!settled) {
             settled = true;
             clearTimeout(timer);
-            resolve(svg);
-          },
-          (message) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            reject(new Error(message || translate(locale, 'plantumlSyntaxError')));
-          },
-          { dark: isDark, maxSvgSize: 8192 },
-        );
-      } catch (callErr) {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          reject(callErr);
+            reject(callErr);
+          }
         }
+      });
+
+      const syntaxError = extractPlantUmlErrorFromSvg(rawSvg, locale);
+      if (syntaxError) {
+        return { ok: false, error: syntaxError };
       }
-    });
 
-    const syntaxError = extractPlantUmlErrorFromSvg(rawSvg, locale);
-    if (syntaxError) {
-      return { ok: false, error: syntaxError };
+      const sanitizedSvg = DOMPurify.sanitize(rawSvg, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+        ADD_TAGS: ['style'],
+      });
+
+      if (!sanitizedSvg || !sanitizedSvg.includes('<svg')) {
+        return { ok: false, error: translate(locale, 'plantumlEmptySvgError') };
+      }
+
+      return { ok: true, svg: sanitizedSvg };
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'string'
+            ? err
+            : translate(locale, 'plantumlRenderError');
+      return { ok: false, error: message };
     }
+  });
 
-    const sanitizedSvg = DOMPurify.sanitize(rawSvg, {
-      USE_PROFILES: { svg: true, svgFilters: true },
-      ADD_TAGS: ['style'],
-    });
-
-    if (!sanitizedSvg || !sanitizedSvg.includes('<svg')) {
-      return { ok: false, error: translate(locale, 'plantumlEmptySvgError') };
-    }
-
-    return { ok: true, svg: sanitizedSvg };
-  } catch (err) {
-    const message =
-      err instanceof Error
-        ? err.message
-        : typeof err === 'string'
-          ? err
-          : translate(locale, 'plantumlRenderError');
-    return { ok: false, error: message };
-  }
+  renderQueue = task.catch(() => {});
+  return task;
 }

@@ -74,10 +74,14 @@ const x: number = 1;
   });
 
   it('resolves relative links and images against document baseUrl', () => {
-    const md = `![diagram](./assets/arch.png)\n\n[API 문서](./sub/api.md)`;
-    const html = renderMarkdownToHtml(md, 'file:///Users/test/docs/spec.md');
-    expect(html).toContain('src="file:///Users/test/docs/assets/arch.png"');
-    expect(html).toContain('href="file:///Users/test/docs/sub/api.md"');
+    const md = `![diagram](./assets/arch.png)\n\n[API 문서](./sub/api.md)\n\n![badge](//example.com/badge.svg)`;
+    const fileHtml = renderMarkdownToHtml(md, 'file:///Users/test/docs/spec.md');
+    expect(fileHtml).toContain('src="file:///Users/test/docs/assets/arch.png"');
+    expect(fileHtml).toContain('href="file:///Users/test/docs/sub/api.md"');
+    expect(fileHtml).toContain('src="https://example.com/badge.svg"');
+
+    const httpsHtml = renderMarkdownToHtml('![badge](//example.com/badge.svg)', 'https://example.com/docs/spec.md');
+    expect(httpsHtml).toContain('src="//example.com/badge.svg"');
   });
 
   it('extracts all 6 QA Mermaid blocks cleanly with 5 valid and 1 invalid syntax', async () => {
@@ -166,5 +170,84 @@ const x: number = 1;
     expect(pumlChunks[0].code).toContain('A -> B : call');
     expect(pumlChunks[1].code).toContain('class Foo');
     expect(grouped.sections[0].totalBlockCount).toBe(2);
+  });
+
+  it('strips UTF-8 BOM, isolates trailing footnotes into footer, deduplicates HTML heading IDs, and tracks anchor ancestors', () => {
+    const md = `\uFEFF# Intro ![logo](./logo.png)
+First line
+Second line
+
+Paragraph with footnote[^1] and <span id="custom-anchor">marker</span>.
+
+## Sub
+
+Inside sub.
+
+<h1>Duplicate</h1>
+<h1>Duplicate</h1>
+
+[^1]: Footnote body.
+`;
+    const html = renderMarkdownToHtml(md, 'file:///Users/test/docs/bom.md');
+    const grouped = groupHtmlIntoSections(html);
+
+    expect(grouped.sections.length).toBeGreaterThanOrEqual(3);
+    expect(grouped.sections[0].id).toBe('intro-logo');
+    expect(grouped.sections[0].text).toBe('Intro');
+
+    // Footnotes must be isolated in footer, not inside the last heading section
+    expect(grouped.footer.length).toBeGreaterThan(0);
+    const lastSection = grouped.sections[grouped.sections.length - 1];
+    const lastHtml = lastSection.chunks
+      .filter((c): c is { type: 'html'; html: string } => c.type === 'html')
+      .map((c) => c.html)
+      .join('');
+    expect(lastHtml).not.toContain('class="footnotes"');
+
+    // Duplicate raw HTML headings get unique IDs
+    const ids = grouped.flatHeadings.map((h) => h.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    // Custom anchor inside first section maps back to that section
+    expect(grouped.anchorAncestors['custom-anchor']).toEqual([grouped.sections[0].id]);
+  });
+
+  it('derives slugs for raw HTML headings without id, registers heading footnote anchors, and preserves bare text nodes', () => {
+    const html = `
+      <h2>Architecture Overview</h2>
+      Bare trailing text
+      <h3>Sub With Footnote <a id="fnref1" href="#fn1">[1]</a></h3>
+      <p>Inside sub</p>
+    `;
+    const grouped = groupHtmlIntoSections(html);
+    expect(grouped.sections[0].id).toBe('architecture-overview');
+    const firstHtml = grouped.sections[0].chunks
+      .filter((c): c is { type: 'html'; html: string } => c.type === 'html')
+      .map((c) => c.html)
+      .join('');
+    expect(firstHtml).toContain('Bare trailing text');
+    expect(grouped.anchorAncestors['fnref1']).toEqual(['architecture-overview']);
+  });
+
+  it('registers legacy <a name="..."> anchors inside sections for jump expansion', () => {
+    const html = `
+      <h2 id="install">Install</h2>
+      <p><a name="legacy-target"></a>Step 1</p>
+    `;
+    const grouped = groupHtmlIntoSections(html);
+    expect(grouped.anchorAncestors['legacy-target']).toEqual(['install']);
+  });
+
+  it('uses img[alt] fallback for image-only headings while keeping text priority when text exists', () => {
+    const html = renderMarkdownToHtml(
+      '# ![My Project](./logo.png)\n\n# Intro ![logo](./logo.png)',
+      'file:///Users/test/docs/readme.md',
+    );
+    const grouped = groupHtmlIntoSections(html);
+    expect(grouped.sections).toHaveLength(2);
+    expect(grouped.sections[0].text).toBe('My Project');
+    expect(grouped.sections[0].id).toBe('my-project');
+    expect(grouped.sections[1].text).toBe('Intro');
+    expect(grouped.sections[1].id).toBe('intro-logo');
   });
 });

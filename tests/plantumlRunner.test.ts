@@ -5,8 +5,8 @@ import {
 } from '../src/content/parser/plantumlRunner';
 
 describe('plantumlRunner', () => {
-  it('auto-wraps bare PlantUML body with @startuml and @enduml', () => {
-    const bare = 'Alice -> Bob : Hello\nBob --> Alice : Hi';
+  it('auto-wraps bare PlantUML body with @startuml and @enduml and strips UTF-8 BOM', () => {
+    const bare = '\uFEFFAlice -> Bob : Hello\nBob --> Alice : Hi';
     expect(normalizePlantUmlSource(bare)).toBe(
       '@startuml\nAlice -> Bob : Hello\nBob --> Alice : Hi\n@enduml',
     );
@@ -27,13 +27,20 @@ describe('plantumlRunner', () => {
     expect(normalizePlantUmlSource('   \n\t  ')).toBe('');
   });
 
-  it('detects PlantUML syntax error SVG banner and extracts readable error text', () => {
-    const errorSvg = `<svg xmlns="http://www.w3.org/2000/svg"><g><text fill="#33FF02">PlantUML version $version$</text><text>[From textarea (line 4) ]</text><text>this_is_invalid_syntax {{{{</text><text> Syntax Error? (Assumed diagram type: sequence)</text></g></svg>`;
+  it('detects PlantUML syntax error SVG banner and decodes HTML & numeric entities', () => {
+    const errorSvg = `<svg xmlns="http://www.w3.org/2000/svg"><g><text fill="#33FF02">PlantUML version $version$</text><text>[From textarea (line 4) ]</text><text>this_is_invalid_syntax &#123;&#x7b;</text><text> Syntax Error? (Assumed diagram type: sequence)</text></g></svg>`;
     const extracted = extractPlantUmlErrorFromSvg(errorSvg);
     expect(extracted).toContain('[From textarea (line 4) ]');
     expect(extracted).toContain('Syntax Error? (Assumed diagram type: sequence)');
 
+    const numericEntityOnlySvg = `<svg xmlns="http://www.w3.org/2000/svg"><g><text fill="#33FF02">PlantUML version $version$</text><text>[From textarea (line 2) ]</text><text>Bad &#34;token&#x21;</text></g></svg>`;
+    expect(extractPlantUmlErrorFromSvg(numericEntityOnlySvg)).toContain('Bad "token!');
+
     const normalSvg = `<svg xmlns="http://www.w3.org/2000/svg"><g><text>Alice</text><text>Bob</text></g></svg>`;
     expect(extractPlantUmlErrorFromSvg(normalSvg)).toBeNull();
+
+    const outOfRangeEntitySvg = `<svg xmlns="http://www.w3.org/2000/svg"><g><text fill="#33FF02">PlantUML version $version$</text><text>[From textarea (line 1) ]</text><text>Bad &#99999999; and &#xFFFFFF; token</text></g></svg>`;
+    expect(() => extractPlantUmlErrorFromSvg(outOfRangeEntitySvg)).not.toThrow();
+    expect(extractPlantUmlErrorFromSvg(outOfRangeEntitySvg)).toContain('Bad  and  token');
   });
 });

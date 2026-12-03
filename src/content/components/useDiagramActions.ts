@@ -113,6 +113,7 @@ export function useDiagramActions({
     contextMenu,
     setContextMenu,
     toast,
+    showToast,
     handleCopyImage,
     handleSavePng,
     handleSaveSvg,

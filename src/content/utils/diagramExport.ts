@@ -86,22 +86,28 @@ export function extractSvgDimensions(svgMarkup: string): { width: number; height
 
   if (vb) {
     return {
-      width: Math.round(vb.width),
-      height: Math.round(vb.height),
+      width: Math.max(1, Math.round(vb.width)),
+      height: Math.max(1, Math.round(vb.height)),
     };
   }
 
   const w = attrW ?? styleLengths.width;
   const h = attrH ?? styleLengths.height;
   if (w !== null && h !== null) {
-    return { width: Math.round(w), height: Math.round(h) };
+    return { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) };
   }
 
   if (w !== null) {
-    return { width: Math.round(w), height: Math.round((w * 3) / 4) };
+    return {
+      width: Math.max(1, Math.round(w)),
+      height: Math.max(1, Math.round((w * 3) / 4)),
+    };
   }
   if (h !== null) {
-    return { width: Math.round((h * 4) / 3), height: Math.round(h) };
+    return {
+      width: Math.max(1, Math.round((h * 4) / 3)),
+      height: Math.max(1, Math.round(h)),
+    };
   }
 
   return { width: 800, height: 600 };
@@ -192,8 +198,8 @@ export function buildStandaloneSvgMarkup(svgSource: SVGSVGElement | string): {
     let height = 0;
 
     if (vb && vb.width > 0 && vb.height > 0) {
-      width = Math.round(vb.width);
-      height = Math.round(vb.height);
+      width = Math.max(1, Math.round(vb.width));
+      height = Math.max(1, Math.round(vb.height));
     } else {
       const parsed = extractSvgDimensions(svgSource.outerHTML);
       width = parsed.width;
@@ -259,6 +265,42 @@ export function utf8ToBase64(input: string): string {
   return btoa(binary);
 }
 
+function loadImageWithTimeout(
+  src: string,
+  errorMessage: string,
+  timeoutMs = 10000,
+): Promise<HTMLImageElement> {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    let settled = false;
+    const cleanup = () => {
+      image.onload = null;
+      image.onerror = null;
+      clearTimeout(timer);
+    };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(`${errorMessage} (timeout)`));
+    }, timeoutMs);
+
+    image.onload = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(image);
+    };
+    image.onerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(errorMessage));
+    };
+    image.src = src;
+  });
+}
+
 /**
  * Renders an SVG element or markup into a crisp high-DPI PNG Blob using a base64 SVG data URL
  * (avoiding Chromium canvas tainting with Mermaid `<foreignObject>` nodes).
@@ -274,16 +316,11 @@ export async function renderSvgToPngBlob(
   const totalW = width + padding * 2;
   const totalH = height + padding * 2;
   const maxRatio = Math.min(8192 / Math.max(1, totalW), 8192 / Math.max(1, totalH));
-  const pixelRatio = Math.max(1, Math.min(requestedRatio, maxRatio));
+  const pixelRatio = Math.max(0.25, Math.min(requestedRatio, maxRatio));
 
   const svgDataUrl = `data:image/svg+xml;base64,${utf8ToBase64(markup)}`;
 
-  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Failed to load SVG into image'));
-    image.src = svgDataUrl;
-  });
+  const img = await loadImageWithTimeout(svgDataUrl, 'Failed to load SVG into image');
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(totalW * pixelRatio));
@@ -335,7 +372,7 @@ export async function saveBlobAsFile(
   mimeType: string,
   extension: string,
 ): Promise<'saved' | 'cancelled' | 'error'> {
-  if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+  if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
     try {
       const dataUrl = await blobToDataUrl(blob);
       const res = await new Promise<DownloadDataUrlResponse | undefined>((resolve) => {
@@ -403,22 +440,22 @@ export async function saveBlobAsFile(
 }
 
 function copyImgSrcViaExecCommand(src: string): boolean {
-  try {
-    const container = document.createElement('div');
-    container.contentEditable = 'true';
-    container.style.position = 'fixed';
-    container.style.left = '-99999px';
-    container.style.top = '0';
-    container.style.opacity = '0';
+  const container = document.createElement('div');
+  container.contentEditable = 'true';
+  container.style.position = 'fixed';
+  container.style.left = '-99999px';
+  container.style.top = '0';
+  container.style.opacity = '0';
 
+  let selection: Selection | null = null;
+  try {
     const img = document.createElement('img');
     img.src = src;
     container.appendChild(img);
     document.body.appendChild(container);
 
-    const selection = window.getSelection();
+    selection = window.getSelection();
     if (!selection) {
-      container.remove();
       return false;
     }
 
@@ -427,12 +464,12 @@ function copyImgSrcViaExecCommand(src: string): boolean {
     selection.removeAllRanges();
     selection.addRange(range);
 
-    const copied = document.execCommand('copy');
-    selection.removeAllRanges();
-    container.remove();
-    return copied;
+    return document.execCommand('copy');
   } catch {
     return false;
+  } finally {
+    selection?.removeAllRanges();
+    container.remove();
   }
 }
 
@@ -492,10 +529,18 @@ export function extractImageFileName(src: string): string {
     return `image.${ext}`;
   }
 
-  const withoutQueryHash = trimmed.split(/[?#]/)[0];
-  let decoded = withoutQueryHash;
+  let pathPart = trimmed.split(/[?#]/)[0];
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    try {
+      pathPart = new URL(trimmed).pathname;
+    } catch {
+      // fall back to stripped pathPart
+    }
+  }
+
+  let decoded = pathPart;
   try {
-    decoded = decodeURIComponent(withoutQueryHash);
+    decoded = decodeURIComponent(pathPart);
   } catch {
     // keep raw segment
   }
@@ -504,7 +549,10 @@ export function extractImageFileName(src: string): string {
   const lastSlash = normalized.lastIndexOf('/');
   const baseName = lastSlash >= 0 ? normalized.slice(lastSlash + 1) : normalized;
   const sanitized = baseName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').trim();
-  return sanitized || 'image.png';
+  if (!sanitized || /^\.+$/.test(sanitized)) {
+    return 'image.png';
+  }
+  return sanitized;
 }
 
 /**
@@ -634,12 +682,10 @@ export async function renderImageSrcToPngBlob(
     throw new Error('Could not load image data for PNG conversion');
   }
 
-  const loadedImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Failed to decode fetched image data URL'));
-    img.src = dataUrl;
-  });
+  const loadedImg = await loadImageWithTimeout(
+    dataUrl,
+    'Failed to decode fetched image data URL',
+  );
 
   return renderImageElementToPngBlob(loadedImg);
 }

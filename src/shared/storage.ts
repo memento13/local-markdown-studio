@@ -2,8 +2,11 @@ import type {
   ContentWidth,
   EscapeMode,
   ExtensionSettings,
+  LanguageSetting,
   PresetId,
   ResolvedTheme,
+  SidebarTab,
+  SupportedLocale,
   ThemeMode,
 } from './types';
 import type { TranslationKey } from './i18n';
@@ -90,26 +93,77 @@ function getStorageArea(): chrome.storage.StorageArea | null {
   return chrome.storage.sync ?? chrome.storage.local ?? null;
 }
 
+const VALID_THEMES: readonly ThemeMode[] = ['system', 'light', 'dark'];
+const VALID_ESCAPE_MODES: readonly EscapeMode[] = ['quote', 'backslash', 'raw'];
+const VALID_SIDEBAR_TABS: readonly SidebarTab[] = ['toc', 'explorer'];
 const VALID_CONTENT_WIDTHS: readonly ContentWidth[] = ['standard', 'wide', 'full'];
+const VALID_LOCALES: readonly SupportedLocale[] = [
+  'en',
+  'ko',
+  'de',
+  'ro',
+  'es',
+  'hy',
+  'hi',
+  'ja',
+  'fi',
+];
 
-function normalizeSettings(raw: Partial<ExtensionSettings> | undefined): ExtensionSettings {
+function isValidLanguageSetting(value: unknown): value is LanguageSetting {
+  return (
+    value === 'auto' ||
+    (typeof value === 'string' && (VALID_LOCALES as readonly string[]).includes(value))
+  );
+}
+
+export function normalizeSettings(raw: Partial<ExtensionSettings> | undefined): ExtensionSettings {
   return {
-    ...DEFAULT_SETTINGS,
-    ...raw,
-    language: raw?.language ?? DEFAULT_SETTINGS.language,
+    theme:
+      raw?.theme && VALID_THEMES.includes(raw.theme)
+        ? raw.theme
+        : DEFAULT_SETTINGS.theme,
+    language: isValidLanguageSetting(raw?.language)
+      ? raw.language
+      : DEFAULT_SETTINGS.language,
+    escapeMode:
+      raw?.escapeMode && VALID_ESCAPE_MODES.includes(raw.escapeMode)
+        ? raw.escapeMode
+        : DEFAULT_SETTINGS.escapeMode,
+    appendTrailingSpace:
+      typeof raw?.appendTrailingSpace === 'boolean'
+        ? raw.appendTrailingSpace
+        : DEFAULT_SETTINGS.appendTrailingSpace,
+    tocTemplate:
+      typeof raw?.tocTemplate === 'string' ? raw.tocTemplate : DEFAULT_SETTINGS.tocTemplate,
+    fileTemplate:
+      typeof raw?.fileTemplate === 'string' ? raw.fileTemplate : DEFAULT_SETTINGS.fileTemplate,
+    dirTemplate:
+      typeof raw?.dirTemplate === 'string' ? raw.dirTemplate : DEFAULT_SETTINGS.dirTemplate,
     excludePatterns: Array.isArray(raw?.excludePatterns)
-      ? raw.excludePatterns
+      ? raw.excludePatterns.filter((p): p is string => typeof p === 'string')
       : [...DEFAULT_SETTINGS.excludePatterns],
+    hideEmptyDirs:
+      typeof raw?.hideEmptyDirs === 'boolean'
+        ? raw.hideEmptyDirs
+        : DEFAULT_SETTINGS.hideEmptyDirs,
     sidebarWidth:
-      typeof raw?.sidebarWidth === 'number'
-        ? Math.min(500, Math.max(220, raw.sidebarWidth))
+      typeof raw?.sidebarWidth === 'number' && Number.isFinite(raw.sidebarWidth)
+        ? Math.min(500, Math.max(220, Math.round(raw.sidebarWidth)))
         : DEFAULT_SETTINGS.sidebarWidth,
+    sidebarOpen:
+      typeof raw?.sidebarOpen === 'boolean' ? raw.sidebarOpen : DEFAULT_SETTINGS.sidebarOpen,
+    activeTab:
+      raw?.activeTab && VALID_SIDEBAR_TABS.includes(raw.activeTab)
+        ? raw.activeTab
+        : DEFAULT_SETTINGS.activeTab,
     contentWidth:
       raw?.contentWidth && VALID_CONTENT_WIDTHS.includes(raw.contentWidth)
         ? raw.contentWidth
         : DEFAULT_SETTINGS.contentWidth,
   };
 }
+
+let saveQueue: Promise<unknown> = Promise.resolve();
 
 export async function loadSettings(): Promise<ExtensionSettings> {
   const area = getStorageArea();
@@ -128,24 +182,29 @@ export async function loadSettings(): Promise<ExtensionSettings> {
   }
 }
 
-export async function saveSettings(
+export function saveSettings(
   partial: Partial<ExtensionSettings>,
 ): Promise<ExtensionSettings> {
-  const current = await loadSettings();
-  const next = normalizeSettings({ ...current, ...partial });
-  const area = getStorageArea();
-  if (!area) return next;
+  const task = saveQueue.then(async (): Promise<ExtensionSettings> => {
+    const current = await loadSettings();
+    const next = normalizeSettings({ ...current, ...partial });
+    const area = getStorageArea();
+    if (!area) return next;
 
-  try {
-    await area.set({ [STORAGE_KEY]: next });
-  } catch {
     try {
-      await chrome.storage.local.set({ [STORAGE_KEY]: next });
+      await area.set({ [STORAGE_KEY]: next });
     } catch {
-      // Ignore storage write errors in restricted contexts.
+      try {
+        await chrome.storage.local.set({ [STORAGE_KEY]: next });
+      } catch {
+        // Ignore storage write errors in restricted contexts.
+      }
     }
-  }
-  return next;
+    return next;
+  });
+
+  saveQueue = task.catch(() => {});
+  return task;
 }
 
 export function subscribeSettings(

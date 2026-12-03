@@ -7,6 +7,13 @@ import type {
 } from '../shared/types';
 import { createTranslator, resolveLocale } from '../shared/i18n';
 import { loadSettings } from '../shared/storage';
+import {
+  bytesToBase64,
+  inferImageMimeType,
+  isUnsupportedImageContentType,
+  normalizeFileDirUrl,
+  sanitizeDownloadFilename,
+} from './backgroundUtils';
 import { parseChromeDirectoryHtml } from './fileDirectoryParser';
 
 const TRUNCATION_THRESHOLD = 500;
@@ -18,6 +25,7 @@ async function isFileAccessAllowed(): Promise<boolean> {
   return new Promise((resolve) => {
     try {
       chrome.extension.isAllowedFileSchemeAccess((allowed) => {
+        void chrome.runtime?.lastError;
         resolve(Boolean(allowed));
       });
     } catch {
@@ -82,12 +90,22 @@ async function fetchViaOffscreen(dirUrl: string): Promise<string> {
   });
 }
 
+async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchDirectoryHtml(dirUrl: string): Promise<string> {
   let swError: unknown = null;
 
   // Layer 1: Service Worker fetch (accept status 0 for local file:// responses)
   try {
-    const response = await fetch(dirUrl);
+    const response = await fetchWithTimeout(dirUrl, 10000);
     if (response.ok || response.status === 0) {
       const html = await response.text();
       if (html) return html;
@@ -122,32 +140,19 @@ async function handleListDirectory(dirUrl: string): Promise<DirectoryListRespons
     };
   }
 
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(dirUrl);
-  } catch {
+  const normalized = normalizeFileDirUrl(dirUrl);
+  if (!normalized.ok) {
     return {
       ok: false,
       entries: [],
       totalCount: 0,
-      error: 'INVALID_URL',
-      message: t('bgInvalidDirUrl'),
+      error: normalized.error,
+      message:
+        normalized.reason === 'parse' ? t('bgInvalidDirUrl') : t('bgFileSchemeOnly'),
     };
   }
 
-  if (parsedUrl.protocol !== 'file:') {
-    return {
-      ok: false,
-      entries: [],
-      totalCount: 0,
-      error: 'INVALID_URL',
-      message: t('bgFileSchemeOnly'),
-    };
-  }
-
-  const normalizedDirUrl = parsedUrl.toString().endsWith('/')
-    ? parsedUrl.toString()
-    : `${parsedUrl.toString()}/`;
+  const normalizedDirUrl = normalized.url;
 
   try {
     const html = await fetchDirectoryHtml(normalizedDirUrl);
@@ -175,11 +180,7 @@ function handleDownloadRequest(
   saveAs: boolean | undefined,
   sendResponse: (res: DownloadDataUrlResponse) => void,
 ): boolean {
-  const cleanSegments = (typeof filename === 'string' ? filename : '')
-    .replace(/^\/+/, '')
-    .split(/[\\/]/)
-    .filter((seg) => seg && seg !== '.' && seg !== '..');
-  const safeFilename = cleanSegments.join('_') || 'diagram.png';
+  const safeFilename = sanitizeDownloadFilename(filename);
 
   chrome.downloads.download(
     {
@@ -203,32 +204,6 @@ function handleDownloadRequest(
   return true;
 }
 
-function inferImageMimeType(urlString: string, headerType: string | null): string {
-  const normalizedHeader = (headerType || '').split(';')[0].trim().toLowerCase();
-  if (normalizedHeader.startsWith('image/')) {
-    return normalizedHeader;
-  }
-
-  const lowerPath = urlString.split(/[?#]/)[0].toLowerCase();
-  if (lowerPath.endsWith('.jpg') || lowerPath.endsWith('.jpeg')) return 'image/jpeg';
-  if (lowerPath.endsWith('.gif')) return 'image/gif';
-  if (lowerPath.endsWith('.webp')) return 'image/webp';
-  if (lowerPath.endsWith('.svg')) return 'image/svg+xml';
-  if (lowerPath.endsWith('.bmp')) return 'image/bmp';
-  if (lowerPath.endsWith('.avif')) return 'image/avif';
-  return 'image/png';
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const slice = bytes.subarray(i, i + chunkSize);
-    binary += String.fromCharCode(...slice);
-  }
-  return btoa(binary);
-}
-
 async function handleFetchImageDataUrl(urlString: string): Promise<FetchImageDataUrlResponse> {
   const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
   let parsed: URL;
@@ -247,9 +222,25 @@ async function handleFetchImageDataUrl(urlString: string): Promise<FetchImageDat
   }
 
   try {
-    const response = await fetch(parsed.toString());
+    const response = await fetchWithTimeout(parsed.toString(), 15000);
     if (!response.ok && response.status !== 0) {
       return { ok: false, error: `Fetch failed with status ${response.status}` };
+    }
+
+    const headerType = response.headers.get('content-type');
+    const unsupportedMime = isUnsupportedImageContentType(headerType);
+    if (unsupportedMime) {
+      void response.body?.cancel().catch(() => {});
+      return { ok: false, error: `Unsupported image content-type: ${unsupportedMime}` };
+    }
+
+    const contentLengthRaw = response.headers.get('content-length');
+    if (contentLengthRaw) {
+      const contentLength = Number.parseInt(contentLengthRaw, 10);
+      if (Number.isFinite(contentLength) && contentLength > MAX_IMAGE_BYTES) {
+        void response.body?.cancel().catch(() => {});
+        return { ok: false, error: 'Image exceeds 25MB limit' };
+      }
     }
 
     const buffer = await response.arrayBuffer();
@@ -260,7 +251,7 @@ async function handleFetchImageDataUrl(urlString: string): Promise<FetchImageDat
       return { ok: false, error: 'Image exceeds 25MB limit' };
     }
 
-    const mime = inferImageMimeType(parsed.toString(), response.headers.get('content-type'));
+    const mime = inferImageMimeType(parsed.toString(), headerType);
     const base64 = bytesToBase64(new Uint8Array(buffer));
     return { ok: true, dataUrl: `data:${mime};base64,${base64}` };
   } catch (err) {
@@ -287,13 +278,17 @@ chrome.runtime.onMessage.addListener((message: BackgroundMessage & { target?: st
   }
 
   if (message.type === 'OPEN_EXTENSION_SETTINGS') {
-    chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
+    chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }, () => {
+      void chrome.runtime.lastError;
+    });
     sendResponse({ ok: true });
     return false;
   }
 
   if (message.type === 'OPEN_OPTIONS_PAGE') {
-    chrome.runtime.openOptionsPage();
+    chrome.runtime.openOptionsPage(() => {
+      void chrome.runtime.lastError;
+    });
     sendResponse({ ok: true });
     return false;
   }
@@ -351,16 +346,23 @@ chrome.runtime.onMessage.addListener((message: BackgroundMessage & { target?: st
       sendResponse({ ok: false, error: 'Invalid URL' } satisfies DownloadDataUrlResponse);
       return false;
     }
-    const allowed =
-      url.startsWith('data:') ||
-      url.startsWith('file://') ||
-      url.startsWith('http://') ||
-      url.startsWith('https://');
-    if (!allowed) {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      sendResponse({ ok: false, error: 'Invalid URL' } satisfies DownloadDataUrlResponse);
+      return false;
+    }
+    if (
+      parsed.protocol !== 'data:' &&
+      parsed.protocol !== 'file:' &&
+      parsed.protocol !== 'http:' &&
+      parsed.protocol !== 'https:'
+    ) {
       sendResponse({ ok: false, error: 'Unsupported URL scheme' } satisfies DownloadDataUrlResponse);
       return false;
     }
-    return handleDownloadRequest(url, filename, saveAs, sendResponse);
+    return handleDownloadRequest(parsed.toString(), filename, saveAs, sendResponse);
   }
 
   if (message.type === 'FETCH_IMAGE_DATA_URL') {

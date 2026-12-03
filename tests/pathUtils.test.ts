@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildHeadingTabUrl,
+  copyTextToClipboard,
   escapeShellPath,
   extractHeadingIdFromHash,
   fileUrlToOsPath,
@@ -19,6 +20,23 @@ describe('pathUtils', () => {
     expect(fileUrlToOsPath(encoded)).toBe(
       '/Users/test/내 문서/2026 프로젝트/스펙 (최종).md',
     );
+  });
+
+  it('handles Windows drive file:// URLs and malformed percent-encoding with query/hash', () => {
+    expect(fileUrlToOsPath('file:///C:/Users/dev/docs/spec.md')).toBe(
+      'C:/Users/dev/docs/spec.md',
+    );
+    expect(fileUrlToOsPath('file:///Users/dev/100%bad.md?raw=1#sec')).toBe(
+      '/Users/dev/100%bad.md',
+    );
+  });
+
+  it('preserves Windows/SMB UNC hostnames while keeping localhost local', () => {
+    expect(fileUrlToOsPath('file://fileserver/share/docs/spec.md')).toBe(
+      '//fileserver/share/docs/spec.md',
+    );
+    expect(fileUrlToOsPath('file://fileserver/share/')).toBe('//fileserver/share');
+    expect(fileUrlToOsPath('file://localhost/Users/dev/spec.md')).toBe('/Users/dev/spec.md');
   });
 
   it('extracts parent directory URL and filename/dirname', () => {
@@ -62,5 +80,28 @@ describe('pathUtils', () => {
     expect(extractHeadingIdFromHash('')).toBeNull();
     expect(extractHeadingIdFromHash('#')).toBeNull();
     expect(extractHeadingIdFromHash('#%E0%A4%A')).toBe('%E0%A4%A');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  it('restores focus to the original Shadow DOM control when copyTextToClipboard uses textarea fallback', async () => {
+    vi.stubGlobal('navigator', {});
+    document.execCommand = vi.fn(() => true);
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const shadowRoot = host.attachShadow({ mode: 'open' });
+    const btn = document.createElement('button');
+    btn.textContent = 'Copy';
+    shadowRoot.appendChild(btn);
+    btn.focus();
+    expect(shadowRoot.activeElement).toBe(btn);
+
+    const ok = await copyTextToClipboard('copied text');
+    expect(ok).toBe(true);
+    expect(shadowRoot.activeElement).toBe(btn);
   });
 });

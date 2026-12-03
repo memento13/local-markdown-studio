@@ -88,4 +88,79 @@ describe('fileDirectoryParser', () => {
     expect(entries[1].isMarkdown).toBe(true);
     expect(entries[1].path).toBe('/Users/test/docs/스펙; (최종).md');
   });
+
+  it('supports boolean string isdir in addRow and malformed percent-encoding in anchor fallback', () => {
+    const addRowHtml = `
+      <script>
+        addRow("folder","folder/","true",0,"0 B","");
+        addRow("readme.md","readme.md","false",10,"10 B","");
+      </script>
+    `;
+    const addRowEntries = parseChromeDirectoryHtml(addRowHtml, 'file:///Users/test/docs/');
+    expect(addRowEntries[0].isDir).toBe(true);
+    expect(addRowEntries[1].isDir).toBe(false);
+    expect(addRowEntries[1].isMarkdown).toBe(true);
+
+    const anchorHtml = `<html><body><a href="100%bad.md"></a></body></html>`;
+    const anchorEntries = parseChromeDirectoryHtml(anchorHtml, 'file:///Users/test/docs/');
+    expect(anchorEntries).toHaveLength(1);
+    expect(anchorEntries[0].name).toBe('100%bad.md');
+  });
+
+  it('rejects malformed hex escapes, decodes numeric entities, and handles pathological wildcards quickly', () => {
+    const malformedArgs = parseAddRowArgs('"a\\u004Gb\\x2Zc","c.md",0,10,"10 B",""');
+    expect(malformedArgs[0]).toBe('au004Gbx2Zc');
+
+    const numericEntityHtml =
+      '<html><body><a href="doc.md">Spec&#x27;s &#40;v1&#41; &#99999999;</a></body></html>';
+    const numericEntries = parseChromeDirectoryHtml(numericEntityHtml, 'file:///Users/test/docs/');
+    expect(numericEntries[0].name).toBe("Spec's (v1)");
+
+    const longName = `${'a'.repeat(5000)}c`;
+    const filtered = filterDirectoryEntries(
+      [
+        {
+          name: longName,
+          url: `file:///tmp/${longName}`,
+          path: `/tmp/${longName}`,
+          isDir: true,
+          size: 0,
+          isMarkdown: false,
+        },
+        {
+          name: 'keep-me.md',
+          url: 'file:///tmp/keep-me.md',
+          path: '/tmp/keep-me.md',
+          isDir: false,
+          size: 10,
+          isMarkdown: true,
+        },
+      ],
+      ['*a*a*a*a*a*a*a*c', '***dist***'],
+    );
+    expect(filtered.map((e) => e.name)).toEqual(['keep-me.md']);
+  });
+
+  it('does not misclassify <a dir="ltr"> links as directories while detecting class="icon dir"', () => {
+    const html = `
+      <html><body>
+        <a href="notes.md" dir="ltr">notes.md</a>
+        <a class="icon dir" href="docs">docs</a>
+      </body></html>
+    `;
+    const entries = parseChromeDirectoryHtml(html, 'file:///Users/dev/');
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({
+      name: 'docs',
+      url: 'file:///Users/dev/docs/',
+      isDir: true,
+      isMarkdown: false,
+    });
+    expect(entries[1]).toMatchObject({
+      name: 'notes.md',
+      url: 'file:///Users/dev/notes.md',
+      isDir: false,
+      isMarkdown: true,
+    });
+  });
 });

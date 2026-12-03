@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, TEMPLATE_PRESETS } from '../src/shared/storage';
 import {
+  applyDragTransfer,
   buildDirPayload,
   buildFilePayload,
   buildTocPayload,
@@ -56,5 +57,51 @@ describe('dragPayload', () => {
       },
     );
     expect(spacedFile).toBe('@/Users/dev/my\\ docs/spec.md ');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('sets only text/plain via applyDragTransfer, normalizes single-line ghost badges, and cleans up after rAF', () => {
+    const clearData = vi.fn();
+    const setData = vi.fn();
+    const setDragImage = vi.fn();
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+
+    const dataTransfer = {
+      clearData,
+      setData,
+      setDragImage,
+      effectAllowed: 'uninitialized',
+    } as unknown as DataTransfer;
+
+    applyDragTransfer(
+      { dataTransfer } as DragEvent,
+      "'/Users/dev/spec.md' ",
+      `## Line1\nLine2 ${'x'.repeat(70)}`,
+    );
+
+    expect(clearData).toHaveBeenCalledTimes(1);
+    expect(setData).toHaveBeenCalledTimes(1);
+    expect(setData).toHaveBeenCalledWith('text/plain', "'/Users/dev/spec.md' ");
+    expect(dataTransfer.effectAllowed).toBe('copy');
+    expect(setDragImage).toHaveBeenCalledTimes(1);
+
+    const ghost = document.body.lastElementChild as HTMLElement | null;
+    expect(ghost).not.toBeNull();
+    expect(ghost?.textContent).not.toMatch(/[\r\n]/);
+    expect(ghost?.textContent?.endsWith('...')).toBe(true);
+    expect((ghost?.textContent || '').length).toBe(59);
+
+    const rafCallback = rafSpy.mock.calls[0]?.[0];
+    expect(typeof rafCallback).toBe('function');
+    rafCallback(0);
+    expect(document.body.children.length).toBe(0);
+
+    // Empty payload & empty badgeLabel skips creating an empty ghost badge
+    applyDragTransfer({ dataTransfer } as DragEvent, '   ', '');
+    expect(document.body.children.length).toBe(0);
   });
 });

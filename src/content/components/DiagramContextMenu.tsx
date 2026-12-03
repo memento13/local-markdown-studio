@@ -41,6 +41,11 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
   }, [x, y]);
 
   useEffect(() => {
+    const firstItem = menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]');
+    firstItem?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       const el = menuRef.current;
       if (!el) return;
@@ -51,20 +56,63 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        onClose();
+        return;
+      }
+
+      if (
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'Home' ||
+        e.key === 'End'
+      ) {
+        const el = menuRef.current;
+        if (!el) return;
+        const items = Array.from(el.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+        if (items.length === 0) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const rootNode = el.getRootNode() as Document | ShadowRoot;
+        const activeEl = (rootNode?.activeElement ?? document.activeElement) as HTMLElement | null;
+        const currentIdx = activeEl ? items.indexOf(activeEl) : -1;
+
+        let nextIdx = 0;
+        if (e.key === 'ArrowDown') {
+          nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % items.length;
+        } else if (e.key === 'ArrowUp') {
+          nextIdx = currentIdx <= 0 ? items.length - 1 : currentIdx - 1;
+        } else if (e.key === 'Home') {
+          nextIdx = 0;
+        } else if (e.key === 'End') {
+          nextIdx = items.length - 1;
+        }
+        items[nextIdx]?.focus({ preventScroll: true });
       }
     };
 
     const onWindowClose = () => onClose();
 
     window.addEventListener('pointerdown', onPointerDown, true);
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('wheel', onWindowClose, { capture: true, passive: true });
+    window.addEventListener('scroll', onWindowClose, { capture: true, passive: true });
     window.addEventListener('blur', onWindowClose);
     window.addEventListener('resize', onWindowClose);
 
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('wheel', onWindowClose, true);
+      window.removeEventListener('scroll', onWindowClose, true);
       window.removeEventListener('blur', onWindowClose);
       window.removeEventListener('resize', onWindowClose);
     };
@@ -85,7 +133,7 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
           onClose();
           onSavePng();
         }}
-        className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
+        className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 focus:bg-sky-500/10 focus:text-sky-700 dark:focus:text-sky-300 focus:outline-none cursor-pointer transition-colors"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span>{saveLabel ?? t('diagramContextSavePng')}</span>
@@ -98,7 +146,7 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
           onClose();
           onCopyImage();
         }}
-        className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
+        className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 focus:bg-sky-500/10 focus:text-sky-700 dark:focus:text-sky-300 focus:outline-none cursor-pointer transition-colors"
       >
         <Copy className="w-3.5 h-3.5 shrink-0" />
         <span>{t('diagramContextCopyImage')}</span>
@@ -116,7 +164,7 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
                 onClose();
                 onSaveSvg();
               }}
-              className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
+              className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 focus:bg-sky-500/10 focus:text-sky-700 dark:focus:text-sky-300 focus:outline-none cursor-pointer transition-colors"
             >
               <FileDown className="w-3.5 h-3.5 shrink-0" />
               <span>{t('diagramContextSaveSvg')}</span>
@@ -131,7 +179,7 @@ export const DiagramContextMenu: React.FC<DiagramContextMenuProps> = ({
                 onClose();
                 onCopySvg();
               }}
-              className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer transition-colors"
+              className="w-full px-3 py-1.5 flex items-center gap-2.5 text-left hover:bg-sky-500/10 hover:text-sky-700 dark:hover:text-sky-300 focus:bg-sky-500/10 focus:text-sky-700 dark:focus:text-sky-300 focus:outline-none cursor-pointer transition-colors"
             >
               <Code2 className="w-3.5 h-3.5 shrink-0" />
               <span>{t('diagramContextCopySvg')}</span>

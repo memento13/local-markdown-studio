@@ -41,7 +41,7 @@ export function renderMermaid(
   const task = renderQueue.then(async (): Promise<MermaidRenderResult> => {
     ensureMermaidConfig(isDark);
 
-    const trimmed = code.trim();
+    const trimmed = code.replace(/^\uFEFF/, '').trim();
     if (!trimmed) {
       return { ok: false, error: translate(locale, 'mermaidEmptyError') };
     }
@@ -65,11 +65,22 @@ export function renderMermaid(
     mountTarget.appendChild(tempContainer);
 
     renderCounter += 1;
-    const uniqueId = `lms-${diagramId}-${renderCounter}`;
+    const safeId = diagramId.replace(/[^a-zA-Z0-9_-]/g, '_') || 'diagram';
+    const uniqueId = `lms-${safeId}-${renderCounter}`;
+    let timer: ReturnType<typeof setTimeout> | null = null;
 
     try {
-      await mermaid.parse(trimmed);
-      const { svg } = await mermaid.render(uniqueId, trimmed, tempContainer);
+      const renderTask = (async () => {
+        await mermaid.parse(trimmed);
+        return mermaid.render(uniqueId, trimmed, tempContainer);
+      })();
+      void renderTask.catch(() => {});
+      const timeoutPromise = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(translate(locale, 'mermaidTimeoutError')));
+        }, 15000);
+      });
+      const { svg } = await Promise.race([renderTask, timeoutPromise]);
       return { ok: true, svg };
     } catch (err) {
       const message =
@@ -80,6 +91,9 @@ export function renderMermaid(
             : translate(locale, 'mermaidParseError');
       return { ok: false, error: message };
     } finally {
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
       tempContainer.remove();
       document.getElementById(`d${uniqueId}`)?.remove();
       document.getElementById(uniqueId)?.remove();

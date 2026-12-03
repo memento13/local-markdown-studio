@@ -1,3 +1,5 @@
+import { slugifyHeading } from '../utils/pathUtils';
+
 export type ContentChunk =
   | { type: 'html'; html: string }
   | { type: 'mermaid'; id: string; code: string }
@@ -23,7 +25,9 @@ export interface FlatHeading {
 export interface GroupedDocument {
   preamble: ContentChunk[];
   sections: SectionNode[];
+  footer: ContentChunk[];
   flatHeadings: FlatHeading[];
+  anchorAncestors: Record<string, string[]>;
 }
 
 function decodePlaceholderCode(el: Element, attr: string): string {
@@ -59,52 +63,115 @@ function appendElementToChunks(chunks: ContentChunk[], el: Element): void {
   }
 }
 
-function countDirectBlocks(chunks: ContentChunk[]): number {
-  let count = 0;
-  for (const chunk of chunks) {
-    if (chunk.type === 'mermaid' || chunk.type === 'plantuml') {
-      count += 1;
-    } else if (typeof DOMParser !== 'undefined') {
-      const doc = new DOMParser().parseFromString(`<div>${chunk.html}</div>`, 'text/html');
-      count += doc.body.firstElementChild?.children.length ?? 1;
-    } else {
-      count += 1;
-    }
-  }
-  return count;
-}
-
-function finalizeBlockCounts(node: SectionNode): number {
-  let total = countDirectBlocks(node.chunks);
+function finalizeBlockCounts(
+  node: SectionNode,
+  directBlockCounts: WeakMap<SectionNode, number>,
+): number {
+  let total = directBlockCounts.get(node) ?? 0;
   for (const child of node.children) {
-    total += 1 + finalizeBlockCounts(child);
+    total += 1 + finalizeBlockCounts(child, directBlockCounts);
   }
   node.totalBlockCount = total;
   return total;
 }
 
+function isTrailingFootnoteElement(el: Element, siblings: Element[], index: number): boolean {
+  if (el.tagName === 'SECTION' && el.classList.contains('footnotes')) {
+    return true;
+  }
+  if (el.tagName === 'HR' && el.classList.contains('footnotes-sep')) {
+    const next = siblings[index + 1];
+    return Boolean(next && next.tagName === 'SECTION' && next.classList.contains('footnotes'));
+  }
+  return false;
+}
+
+function registerElementAnchors(
+  el: Element,
+  ancestorIds: string[],
+  anchorAncestors: Record<string, string[]>,
+): void {
+  const selfId = el.getAttribute('id');
+  if (selfId && !(selfId in anchorAncestors)) {
+    anchorAncestors[selfId] = ancestorIds;
+  }
+  if (el.tagName === 'A') {
+    const selfName = el.getAttribute('name');
+    if (selfName && !(selfName in anchorAncestors)) {
+      anchorAncestors[selfName] = ancestorIds;
+    }
+  }
+  el.querySelectorAll('[id]').forEach((desc) => {
+    const descId = desc.getAttribute('id');
+    if (descId && !(descId in anchorAncestors)) {
+      anchorAncestors[descId] = ancestorIds;
+    }
+  });
+  el.querySelectorAll('a[name]').forEach((named) => {
+    const nameAttr = named.getAttribute('name');
+    if (nameAttr && !(nameAttr in anchorAncestors)) {
+      anchorAncestors[nameAttr] = ancestorIds;
+    }
+  });
+}
+
 /**
  * Groups flat rendered HTML into a hierarchical tree of heading sections (`H1`–`H6`)
- * while splitting out Mermaid placeholders for isolated component rendering.
+ * while splitting out Mermaid/PlantUML placeholders and document footnotes.
  */
 export function groupHtmlIntoSections(html: string): GroupedDocument {
   const doc = new DOMParser().parseFromString(`<div id="lms-parse-root">${html}</div>`, 'text/html');
   const container = doc.getElementById('lms-parse-root');
   if (!container) {
-    return { preamble: [], sections: [], flatHeadings: [] };
+    return { preamble: [], sections: [], footer: [], flatHeadings: [], anchorAncestors: {} };
   }
 
   const preamble: ContentChunk[] = [];
   const rootSections: SectionNode[] = [];
+  const footer: ContentChunk[] = [];
   const stack: SectionNode[] = [];
   const flatHeadings: FlatHeading[] = [];
+  const anchorAncestors: Record<string, string[]> = {};
+  const seenIds = new Set<string>();
+  const directBlockCounts = new WeakMap<SectionNode, number>();
+  const rawChildren = Array.from(container.childNodes);
+  const children: Element[] = [];
+  for (const node of rawChildren) {
+    if (node.nodeType === 1) {
+      children.push(node as Element);
+    } else if (node.nodeType === 3 && node.textContent && node.textContent.trim().length > 0) {
+      const p = doc.createElement('p');
+      p.textContent = node.textContent.trim();
+      children.push(p);
+    }
+  }
 
-  for (const child of Array.from(container.children)) {
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[i];
+    if (isTrailingFootnoteElement(child, children, i)) {
+      appendElementToChunks(footer, child);
+      continue;
+    }
+
     const headingMatch = /^H([1-6])$/.exec(child.tagName);
     if (headingMatch) {
       const level = Number(headingMatch[1]);
-      const id = child.getAttribute('id') || `section-${flatHeadings.length + 1}`;
-      const text = (child.textContent || '').trim();
+      const rawText = (child.textContent || '').trim();
+      const imgAltFallback = rawText
+        ? ''
+        : Array.from(child.querySelectorAll('img[alt]'))
+            .map((img) => img.getAttribute('alt')?.trim() || '')
+            .find(Boolean) || '';
+      const text = rawText || imgAltFallback;
+      const baseId =
+        child.getAttribute('id') || (text ? slugifyHeading(text) : `section-${flatHeadings.length + 1}`);
+      let id = baseId;
+      let suffix = 1;
+      while (seenIds.has(id)) {
+        id = `${baseId}-${suffix}`;
+        suffix += 1;
+      }
+      seenIds.add(id);
 
       while (stack.length > 0 && stack[stack.length - 1].level >= level) {
         stack.pop();
@@ -120,6 +187,7 @@ export function groupHtmlIntoSections(html: string): GroupedDocument {
         children: [],
         totalBlockCount: 0,
       };
+      directBlockCounts.set(node, 0);
 
       if (stack.length === 0) {
         rootSections.push(node);
@@ -129,21 +197,29 @@ export function groupHtmlIntoSections(html: string): GroupedDocument {
 
       stack.push(node);
       flatHeadings.push({ id, level, text, ancestorIds });
+      registerElementAnchors(child, ancestorIds, anchorAncestors);
       continue;
     }
 
     if (stack.length === 0) {
       appendElementToChunks(preamble, child);
     } else {
-      appendElementToChunks(stack[stack.length - 1].chunks, child);
+      const currentSection = stack[stack.length - 1];
+      appendElementToChunks(currentSection.chunks, child);
+      directBlockCounts.set(currentSection, (directBlockCounts.get(currentSection) ?? 0) + 1);
+      registerElementAnchors(
+        child,
+        stack.map((s) => s.id),
+        anchorAncestors,
+      );
     }
   }
 
   for (const section of rootSections) {
-    finalizeBlockCounts(section);
+    finalizeBlockCounts(section, directBlockCounts);
   }
 
-  return { preamble, sections: rootSections, flatHeadings };
+  return { preamble, sections: rootSections, footer, flatHeadings, anchorAncestors };
 }
 
 export function collectAllSectionIds(sections: SectionNode[]): string[] {

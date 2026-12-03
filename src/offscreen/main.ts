@@ -15,6 +15,7 @@ function fetchWithXhr(url: string): Promise<string> {
     const xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
     xhr.responseType = 'text';
+    xhr.timeout = 10000;
     xhr.onload = () => {
       const okStatus = xhr.status === 0 || (xhr.status >= 200 && xhr.status < 300);
       if (okStatus && typeof xhr.responseText === 'string' && xhr.responseText.length > 0) {
@@ -26,6 +27,9 @@ function fetchWithXhr(url: string): Promise<string> {
     xhr.onerror = () => {
       reject(new Error(`XHR network error (status=${xhr.status})`));
     };
+    xhr.ontimeout = () => {
+      reject(new Error('XHR timeout after 10s'));
+    };
     xhr.send();
   });
 }
@@ -34,19 +38,25 @@ async function fetchDirectoryHtmlInOffscreen(dirUrl: string): Promise<string> {
   try {
     return await fetchWithXhr(dirUrl);
   } catch (xhrErr) {
-    const response = await fetch(dirUrl);
-    if (!response.ok && response.status !== 0) {
-      throw new Error(
-        `Offscreen fetch failed (HTTP ${response.status}); ${
-          xhrErr instanceof Error ? xhrErr.message : String(xhrErr)
-        }`,
-      );
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(dirUrl, { signal: controller.signal });
+      if (!response.ok && response.status !== 0) {
+        throw new Error(
+          `Offscreen fetch failed (HTTP ${response.status}); ${
+            xhrErr instanceof Error ? xhrErr.message : String(xhrErr)
+          }`,
+        );
+      }
+      const text = await response.text();
+      if (!text) {
+        throw new Error('Offscreen fetch returned empty directory HTML');
+      }
+      return text;
+    } finally {
+      clearTimeout(timer);
     }
-    const text = await response.text();
-    if (!text) {
-      throw new Error('Offscreen fetch returned empty directory HTML');
-    }
-    return text;
   }
 }
 

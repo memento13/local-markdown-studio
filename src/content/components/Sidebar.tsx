@@ -48,12 +48,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [resizing, setResizing] = useState(false);
   const latestWidthRef = useRef(width);
   latestWidthRef.current = width;
+  const tocTabRef = useRef<HTMLButtonElement | null>(null);
+  const explorerTabRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!resizing) return;
 
+    const prevCursor = document.body.style.cursor;
+    document.body.style.cursor = 'col-resize';
+
     const onMouseMove = (e: MouseEvent) => {
-      const clamped = Math.min(500, Math.max(220, Math.round(e.clientX)));
+      const maxW = Math.min(500, Math.max(220, Math.floor(window.innerWidth * 0.6)));
+      const clamped = Math.min(maxW, Math.max(220, Math.round(e.clientX)));
       latestWidthRef.current = clamped;
       onWidthPreview(clamped);
     };
@@ -65,9 +71,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('blur', onMouseUp);
     return () => {
+      document.body.style.cursor = prevCursor;
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('blur', onMouseUp);
     };
   }, [resizing, onWidthPreview, onWidthCommit]);
 
@@ -76,11 +85,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       style={{ width: `${width}px` }}
-      className="relative shrink-0 h-full flex flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/95 select-none"
+      className="relative shrink-0 h-full max-w-[60vw] flex flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/95 select-none"
     >
-      <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900 p-1 gap-1">
+      <div
+        role="tablist"
+        onKeyDown={(e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+          let nextTab: SidebarTab | null = null;
+          if (e.key === 'Home') {
+            nextTab = 'toc';
+          } else if (e.key === 'End') {
+            nextTab = 'explorer';
+          } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            nextTab = activeTab === 'toc' ? 'explorer' : 'toc';
+          }
+          if (nextTab) {
+            e.preventDefault();
+            onTabChange(nextTab);
+            (nextTab === 'toc' ? tocTabRef : explorerTabRef).current?.focus();
+          }
+        }}
+        className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900 p-1 gap-1"
+      >
         <button
+          ref={tocTabRef}
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'toc'}
           onClick={() => onTabChange('toc')}
           className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             activeTab === 'toc'
@@ -93,7 +124,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
 
         <button
+          ref={explorerTabRef}
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'explorer'}
           onClick={() => onTabChange('explorer')}
           className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             activeTab === 'explorer'
@@ -136,12 +170,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       <div
+        role="separator"
+        tabIndex={0}
+        aria-orientation="vertical"
+        aria-label={t('resizeSidebarTitle')}
+        aria-valuenow={width}
+        aria-valuemin={220}
+        aria-valuemax={500}
         onMouseDown={(e) => {
           e.preventDefault();
           setResizing(true);
         }}
+        onDoubleClick={() => {
+          onWidthPreview(280);
+          onWidthCommit(280);
+        }}
+        onKeyDown={(e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+          const maxW = Math.min(500, Math.max(220, Math.floor(window.innerWidth * 0.6)));
+          let next: number | null = null;
+          if (e.key === 'ArrowLeft') {
+            next = Math.max(220, Math.min(maxW, width - 20));
+          } else if (e.key === 'ArrowRight') {
+            next = Math.max(220, Math.min(maxW, width + 20));
+          } else if (e.key === 'Home') {
+            next = Math.min(maxW, 280);
+          }
+          if (next !== null) {
+            e.preventDefault();
+            onWidthPreview(next);
+            onWidthCommit(next);
+          }
+        }}
         title={t('resizeSidebarTitle')}
-        className={`absolute top-0 right-0 w-1.5 h-full cursor-col-resize transition-colors hover:bg-sky-400/60 ${
+        className={`absolute top-0 right-0 w-1.5 h-full cursor-col-resize transition-colors hover:bg-sky-400/60 focus-visible:bg-sky-500/80 focus-visible:outline-none ${
           resizing ? 'bg-sky-500/80' : ''
         }`}
       />

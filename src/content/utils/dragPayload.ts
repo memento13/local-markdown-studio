@@ -94,11 +94,13 @@ export function applyDragTransfer(
   dt.setData('text/plain', payload);
   dt.effectAllowed = 'copy';
 
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined' || !document.body) return;
+
+  const rawLabel = sanitizeSingleLine(badgeLabel ?? payload);
+  if (!rawLabel) return;
 
   const ghost = document.createElement('div');
-  const label = (badgeLabel ?? payload.trim()).slice(0, 56);
-  const truncated = (badgeLabel ?? payload.trim()).length > 56 ? `${label}...` : label;
+  const truncated = rawLabel.length > 56 ? `${rawLabel.slice(0, 56)}...` : rawLabel;
   ghost.textContent = truncated;
   Object.assign(ghost.style, {
     position: 'fixed',

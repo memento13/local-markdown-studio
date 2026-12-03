@@ -1,14 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildDiagramFilename,
   buildStandaloneSvgMarkup,
   computeFitScale,
   extractImageFileName,
   extractSvgDimensions,
+  fetchImageDataUrlViaBackground,
+  saveBlobAsFile,
+  saveImageUrlAsFile,
   utf8ToBase64,
 } from '../src/content/utils/diagramExport';
 
 describe('diagramExport', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it('extracts natural dimensions from Mermaid, PlantUML, bare attributes, and fallback SVGs', () => {
     const mermaidSvg =
       '<svg id="m1" width="100%" style="max-width: 520px;" viewBox="0 0 520 310"><g /></svg>';
@@ -23,6 +29,12 @@ describe('diagramExport', () => {
 
     const bareSvg = '<svg><rect /></svg>';
     expect(extractSvgDimensions(bareSvg)).toEqual({ width: 800, height: 600 });
+
+    const fractionalSvg = '<svg viewBox="0 0 0.4 0.3"><rect /></svg>';
+    expect(extractSvgDimensions(fractionalSvg)).toEqual({ width: 1, height: 1 });
+
+    const stylePtSvg = '<svg style="width: 300pt; height: 150px;"><rect /></svg>';
+    expect(extractSvgDimensions(stylePtSvg)).toEqual({ width: 400, height: 150 });
   });
 
   it('computes viewport auto-fit scale for small, huge, and invalid diagrams', () => {
@@ -85,5 +97,79 @@ describe('diagramExport', () => {
     expect(extractImageFileName('data:image/jpeg;base64,/9j/4AAQ')).toBe('image.jpg');
     expect(extractImageFileName('data:image/svg+xml;utf8,<svg/>')).toBe('image.svg');
     expect(extractImageFileName('')).toBe('image.png');
+    expect(extractImageFileName('https://example.com/')).toBe('image.png');
+    expect(extractImageFileName('https://example.com/assets/')).toBe('assets');
+    expect(extractImageFileName('https://example.com/a/..')).toBe('image.png');
+    expect(extractImageFileName('file:///tmp/...')).toBe('image.png');
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const smallSvgEl = document.createElementNS(ns, 'svg');
+    smallSvgEl.setAttribute('viewBox', '0 0 0.4 0.3');
+    expect(buildStandaloneSvgMarkup(smallSvgEl)).toMatchObject({ width: 1, height: 1 });
+  });
+
+  it('handles saveBlobAsFile, saveImageUrlAsFile, and fetchImageDataUrlViaBackground responses', async () => {
+    const sendMessage = vi.fn(
+      (msg: { type: string }, cb?: (res: unknown) => void) => {
+        if (msg.type === 'DOWNLOAD_DATA_URL') {
+          cb?.({ ok: true });
+        } else if (msg.type === 'DOWNLOAD_URL') {
+          cb?.({ ok: false, cancelled: true });
+        } else if (msg.type === 'FETCH_IMAGE_DATA_URL') {
+          cb?.({ ok: true, dataUrl: 'data:image/png;base64,AA==' });
+        }
+      },
+    );
+    vi.stubGlobal('chrome', {
+      runtime: { id: 'test-ext', sendMessage, lastError: undefined },
+    });
+
+    const saved = await saveBlobAsFile(
+      new Blob(['hello'], { type: 'image/png' }),
+      'out.png',
+      'image/png',
+      'png',
+    );
+    expect(saved).toBe('saved');
+
+    const cancelled = await saveImageUrlAsFile('https://example.com/a.png', 'a.png');
+    expect(cancelled).toBe('cancelled');
+
+    const fetched = await fetchImageDataUrlViaBackground('https://example.com/a.png');
+    expect(fetched).toBe('data:image/png;base64,AA==');
+
+    vi.stubGlobal('chrome', {
+      runtime: {
+        id: 'test-ext',
+        sendMessage: (_msg: unknown, cb?: (res: unknown) => void) => {
+          (chrome.runtime as { lastError?: { message: string } }).lastError = {
+            message: 'Network error',
+          };
+          cb?.(undefined);
+        },
+        lastError: undefined,
+      },
+    });
+    await expect(fetchImageDataUrlViaBackground('https://example.com/b.png')).resolves.toBeNull();
+
+    // When chrome.runtime.id is undefined (invalidated context), saveBlobAsFile skips sendMessage and falls back
+    const invalidatedSend = vi.fn();
+    vi.stubGlobal('chrome', { runtime: { sendMessage: invalidatedSend } });
+    const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    try {
+      const fallbackRes = await saveBlobAsFile(
+        new Blob(['ok'], { type: 'image/png' }),
+        'fallback.png',
+        'image/png',
+        'png',
+      );
+      expect(fallbackRes).toBe('saved');
+      expect(invalidatedSend).not.toHaveBeenCalled();
+      expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+    }
   });
 });

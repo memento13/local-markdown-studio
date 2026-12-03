@@ -34,18 +34,16 @@ export function parseAddRowArgs(argString: string): Array<string | number> {
           else if (next === 't') value += '\t';
           else if (next === 'u' && i + 5 < len) {
             const hex = argString.slice(i + 2, i + 6);
-            const code = Number.parseInt(hex, 16);
-            if (!Number.isNaN(code)) {
-              value += String.fromCharCode(code);
+            if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+              value += String.fromCharCode(Number.parseInt(hex, 16));
               i += 6;
               continue;
             }
             value += next;
           } else if (next === 'x' && i + 3 < len) {
             const hex = argString.slice(i + 2, i + 4);
-            const code = Number.parseInt(hex, 16);
-            if (!Number.isNaN(code)) {
-              value += String.fromCharCode(code);
+            if (/^[0-9a-fA-F]{2}$/.test(hex)) {
+              value += String.fromCharCode(Number.parseInt(hex, 16));
               i += 4;
               continue;
             }
@@ -81,6 +79,14 @@ export function parseAddRowArgs(argString: string): Array<string | number> {
 
 function decodeHtmlEntities(text: string): string {
   return text
+    .replace(/&#(\d+);/g, (_m, dec: string) => {
+      const cp = Number.parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    })
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex: string) => {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    })
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -187,7 +193,7 @@ export function parseChromeDirectoryHtml(html: string, baseDirUrl: string): Dire
     if (args.length < 3) continue;
     const rawName = String(args[0]);
     const rawHref = String(args[1]);
-    const isDir = Number(args[2]) === 1;
+    const isDir = args[2] === 'true' || Number(args[2]) === 1;
     const size = args.length >= 4 ? Number(args[3]) || 0 : 0;
 
     const entry = buildEntry(rawName, rawHref, isDir, size, normalizedBase);
@@ -217,8 +223,16 @@ export function parseChromeDirectoryHtml(html: string, baseDirUrl: string): Dire
       }
 
       const rawLabel = decodeHtmlEntities(match[4].replace(/<[^>]+>/g, '').trim());
-      const isDir = rawHref.endsWith('/') || /\bdir\b/i.test(attrs);
-      const fallbackName = rawLabel || decodeURIComponent(rawHref.replace(/\/+$/, '').split('/').pop() || '');
+      const isDir =
+        rawHref.endsWith('/') || /\bclass\s*=\s*["'][^"']*\bdir\b[^"']*["']/i.test(attrs);
+      const rawSegment = rawHref.replace(/\/+$/, '').split('/').pop() || '';
+      let decodedSegment = rawSegment;
+      try {
+        decodedSegment = decodeURIComponent(rawSegment);
+      } catch {
+        // Keep raw segment if percent-encoding is malformed
+      }
+      const fallbackName = rawLabel || decodedSegment;
       const entry = buildEntry(fallbackName, rawHref, isDir, 0, normalizedBase);
       if (entry && !seenUrls.has(entry.url)) {
         seenUrls.add(entry.url);
@@ -239,8 +253,33 @@ function matchesPattern(name: string, pattern: string): boolean {
   if (!trimmed.includes('*')) {
     return name === trimmed;
   }
-  const escaped = trimmed.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-  return new RegExp(`^${escaped}$`).test(name);
+
+  let nIdx = 0;
+  let pIdx = 0;
+  let starIdx = -1;
+  let matchIdx = 0;
+
+  while (nIdx < name.length) {
+    if (pIdx < trimmed.length && trimmed[pIdx] === name[nIdx]) {
+      nIdx += 1;
+      pIdx += 1;
+    } else if (pIdx < trimmed.length && trimmed[pIdx] === '*') {
+      starIdx = pIdx;
+      matchIdx = nIdx;
+      pIdx += 1;
+    } else if (starIdx !== -1) {
+      pIdx = starIdx + 1;
+      matchIdx += 1;
+      nIdx = matchIdx;
+    } else {
+      return false;
+    }
+  }
+
+  while (pIdx < trimmed.length && trimmed[pIdx] === '*') {
+    pIdx += 1;
+  }
+  return pIdx === trimmed.length;
 }
 
 export function filterDirectoryEntries(

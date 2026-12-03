@@ -194,6 +194,40 @@ export const en = {
   imageContextSave: 'Save image as...',
   diagramShowSourceTitle: 'View original source',
   diagramShowDiagramTitle: 'View rendered diagram',
+
+  // Cycle 1 UX & navigation additions
+  themeSystemShort: 'System',
+  tocFilterPlaceholder: 'Filter headings...',
+  tocNoMatches: 'No matching headings',
+  explorerUpDirTitle: 'Go to parent folder',
+  explorerBackToFileDirTitle: 'Return to current file folder',
+  explorerNoMatches: 'No matching items',
+  explorerRetry: 'Retry',
+  imageLoadError: 'Could not load image.',
+  backToTopTitle: 'Back to top',
+  clearSearchTitle: 'Clear search',
+  collapsedBlocksLabel: '··· (+{count})',
+  emptyDocumentMessage: 'This Markdown file is empty.',
+  rawCopyButton: 'Copy raw',
+  rawLineCount: '{count} lines',
+
+  // Keyboard shortcuts modal
+  shortcutsTitle: 'Keyboard shortcuts (?)',
+  shortcutsHeading: 'Keyboard Shortcuts',
+  shortcutsGroupGeneral: 'General',
+  shortcutsGroupFullscreen: 'Fullscreen Mode',
+  shortcutsGroupLightbox: 'Diagram & Image Lightbox',
+  shortcutToggleSidebar: 'Toggle sidebar',
+  shortcutToggleFullscreen: 'Enter / exit fullscreen',
+  shortcutShowHelp: 'Show keyboard shortcuts',
+  shortcutFsToc: 'Toggle table of contents',
+  shortcutFsSections: 'Previous / next section',
+  shortcutFsFontSize: 'Increase / decrease / reset font size',
+  shortcutLbZoom: 'Zoom in / out / 100% / fit',
+  shortcutLbPan: 'Pan zoomed view',
+  shortcutCloseEscape: 'Close menu, modal, or exit fullscreen',
+  mermaidTimeoutError: 'Mermaid rendering timed out.',
+  presetCustomBadge: 'Custom',
 } as const;
 
 export type TranslationKey = keyof typeof en;

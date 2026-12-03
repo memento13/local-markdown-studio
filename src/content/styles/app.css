@@ -10,7 +10,12 @@
 }
 
 .lms-root {
+  color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Helvetica, Arial, sans-serif;
+}
+
+.lms-root.dark {
+  color-scheme: dark;
 }
 
 /* Override github-markdown-css default outer padding/bg */
@@ -30,6 +35,13 @@
   color: #e6edf3;
 }
 
+.lms-root.dark .markdown-body mark {
+  background-color: rgba(187, 128, 9, 0.35);
+  color: #e6edf3;
+  padding: 0.08em 0.25em;
+  border-radius: 3px;
+}
+
 /* Task lists */
 .lms-root .markdown-body ul.contains-task-list {
   list-style: none;
@@ -37,14 +49,71 @@
 }
 
 .lms-root .markdown-body .task-list-item {
-  display: flex;
+  list-style: none;
+}
+
+.lms-root .markdown-body .task-list-item > label {
+  display: inline-flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .lms-root .markdown-body .task-list-item-checkbox {
   margin-top: 0.38em;
   accent-color: #2563eb;
+}
+
+.lms-root .markdown-body summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.lms-root .markdown-body summary:focus-visible {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.lms-root .markdown-body details {
+  margin: 0.75rem 0;
+}
+
+.lms-root .markdown-body details[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+.lms-root .markdown-body a,
+.lms-root .markdown-body :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
+.lms-root .markdown-body [id] {
+  scroll-margin-top: 72px;
+}
+
+.lms-root.is-fullscreen .markdown-body [id] {
+  scroll-margin-top: 28px;
+}
+
+.lms-root .markdown-body .footnotes {
+  font-size: 0.9em;
+  opacity: 0.92;
+}
+
+@keyframes lms-jump-flash {
+  0% {
+    background-color: rgba(14, 165, 233, 0.24);
+    box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.16);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+.lms-jump-highlight {
+  border-radius: 4px;
+  animation: lms-jump-flash 1.2s ease-out;
 }
 
 /* Code blocks with header & copy button */
@@ -259,6 +328,24 @@
   opacity: 1;
 }
 
+.lms-heading-copy-btn {
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.lms-heading-row:hover .lms-heading-copy-btn,
+.lms-heading-copy-btn:focus-visible,
+.lms-heading-copy-btn.is-copied {
+  opacity: 1;
+}
+
+.lms-root .lms-copy-code-btn:focus-visible,
+.lms-heading-fold-btn:focus-visible,
+.lms-heading-copy-btn:focus-visible {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 1px;
+}
+
 .lms-heading-fold-btn:hover {
   background: rgba(148, 163, 184, 0.2);
   color: #0969da;
@@ -298,8 +385,16 @@
 
 /* Zoomable standalone markdown images */
 .lms-root .markdown-body img {
+  max-width: 100%;
+  height: auto;
+  font-size: 0.85em;
+  color: #656d76;
   cursor: zoom-in;
   transition: opacity 0.15s ease;
+}
+
+.lms-root.dark .markdown-body img {
+  color: #8b949e;
 }
 
 .lms-root .markdown-body img:hover {
@@ -327,4 +422,90 @@
 
 .lms-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.5);
+}
+
+@media print {
+  .lms-root,
+  .lms-root.dark {
+    color-scheme: light !important;
+    position: static !important;
+    inset: auto !important;
+    height: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    color: #1f2328 !important;
+  }
+
+  .lms-root main {
+    overflow: visible !important;
+    height: auto !important;
+    background: #ffffff !important;
+  }
+
+  .lms-root .markdown-body,
+  .lms-root.dark .markdown-body {
+    color: #1f2328 !important;
+  }
+
+  .lms-root.dark .lms-code-block {
+    background: #f6f8fa !important;
+    border-color: #d0d7de !important;
+  }
+
+  .lms-root.dark .lms-code-header {
+    background: #eef2f6 !important;
+    color: #57606a !important;
+    border-bottom-color: #d0d7de !important;
+  }
+
+  .lms-root.dark .markdown-alert {
+    background: #f6f8fa !important;
+  }
+
+  .lms-root .markdown-body h1,
+  .lms-root .markdown-body h2,
+  .lms-root .markdown-body h3,
+  .lms-root .markdown-body h4,
+  .lms-root .markdown-body h5,
+  .lms-root .markdown-body h6 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .lms-root .lms-code-block pre,
+  .lms-root .markdown-body pre {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-x: visible !important;
+  }
+
+  .lms-root .markdown-body table {
+    display: table !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .lms-root .markdown-body thead {
+    display: table-header-group;
+  }
+
+  .lms-root .lms-mermaid-svg,
+  .lms-root .markdown-alert,
+  .lms-root .markdown-body blockquote,
+  .lms-root .markdown-body img,
+  .lms-root .markdown-body tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .lms-no-print,
+  .lms-root header,
+  .lms-root aside,
+  .lms-heading-fold-btn,
+  .lms-copy-code-btn,
+  .lms-collapsed-badge,
+  [data-lms-lightbox="true"] {
+    display: none !important;
+  }
 }

@@ -15,18 +15,37 @@ export function sanitizeSingleLine(text: string): string {
 export function fileUrlToOsPath(urlString: string): string {
   try {
     const parsed = new URL(urlString);
-    if (parsed.protocol !== 'file:') {
-      return decodeURIComponent(parsed.pathname);
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(parsed.pathname);
+    } catch {
+      decoded = parsed.pathname;
     }
-    let decoded = decodeURIComponent(parsed.pathname);
+
+    if (parsed.protocol !== 'file:') {
+      return decoded;
+    }
+
+    if (parsed.hostname && parsed.hostname.toLowerCase() !== 'localhost') {
+      const normalizedDecoded = decoded.startsWith('/') ? decoded : `/${decoded}`;
+      const uncPath = `//${parsed.hostname}${normalizedDecoded}`;
+      return uncPath.length > 2 && uncPath.endsWith('/') ? uncPath.slice(0, -1) : uncPath;
+    }
+
+    if (/^\/[A-Za-z]:\//.test(decoded)) {
+      decoded = decoded.slice(1);
+    }
     if (decoded.length > 1 && decoded.endsWith('/')) {
       decoded = decoded.slice(0, -1);
     }
     return decoded || '/';
   } catch {
-    const stripped = urlString.replace(/^file:\/\//i, '');
+    const stripped = urlString.replace(/^file:\/\//i, '').split(/[?#]/)[0];
     try {
-      const decoded = decodeURIComponent(stripped);
+      let decoded = decodeURIComponent(stripped);
+      if (/^\/[A-Za-z]:\//.test(decoded)) {
+        decoded = decoded.slice(1);
+      }
       return decoded.length > 1 && decoded.endsWith('/') ? decoded.slice(0, -1) : decoded;
     } catch {
       return stripped;
@@ -124,8 +143,12 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
       // Fallback below for restricted file:// contexts
     }
   }
-  if (typeof document === 'undefined') return false;
+  if (typeof document === 'undefined' || !document.body) return false;
 
+  let prevActive = document.activeElement as HTMLElement | null;
+  while (prevActive?.shadowRoot?.activeElement instanceof HTMLElement) {
+    prevActive = prevActive.shadowRoot.activeElement;
+  }
   const textarea = document.createElement('textarea');
   textarea.value = text;
   textarea.setAttribute('readonly', '');
@@ -134,6 +157,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   textarea.style.top = '-9999px';
   textarea.style.opacity = '0';
   document.body.appendChild(textarea);
+  textarea.focus({ preventScroll: true });
   textarea.select();
   try {
     return document.execCommand('copy');
@@ -141,6 +165,9 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     return false;
   } finally {
     textarea.remove();
+    if (prevActive && prevActive.isConnected && typeof prevActive.focus === 'function') {
+      prevActive.focus({ preventScroll: true });
+    }
   }
 }
 
