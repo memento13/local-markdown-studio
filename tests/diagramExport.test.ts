@@ -3,6 +3,7 @@ import {
   buildDiagramFilename,
   buildStandaloneSvgMarkup,
   computeFitScale,
+  dataUrlToBlob,
   extractImageFileName,
   extractSvgDimensions,
   fetchImageDataUrlViaBackground,
@@ -108,14 +109,10 @@ describe('diagramExport', () => {
     expect(buildStandaloneSvgMarkup(smallSvgEl)).toMatchObject({ width: 1, height: 1 });
   });
 
-  it('handles saveBlobAsFile, saveImageUrlAsFile, and fetchImageDataUrlViaBackground responses', async () => {
+  it('saves blobs and images via <a download> without downloads permission and fetches image data URLs via background', async () => {
     const sendMessage = vi.fn(
       (msg: { type: string }, cb?: (res: unknown) => void) => {
-        if (msg.type === 'DOWNLOAD_DATA_URL') {
-          cb?.({ ok: true });
-        } else if (msg.type === 'DOWNLOAD_URL') {
-          cb?.({ ok: false, cancelled: true });
-        } else if (msg.type === 'FETCH_IMAGE_DATA_URL') {
+        if (msg.type === 'FETCH_IMAGE_DATA_URL') {
           cb?.({ ok: true, dataUrl: 'data:image/png;base64,AA==' });
         }
       },
@@ -124,50 +121,84 @@ describe('diagramExport', () => {
       runtime: { id: 'test-ext', sendMessage, lastError: undefined },
     });
 
-    const saved = await saveBlobAsFile(
-      new Blob(['hello'], { type: 'image/png' }),
-      'out.png',
-      'image/png',
-      'png',
-    );
-    expect(saved).toBe('saved');
-
-    const cancelled = await saveImageUrlAsFile('https://example.com/a.png', 'a.png');
-    expect(cancelled).toBe('cancelled');
-
-    const fetched = await fetchImageDataUrlViaBackground('https://example.com/a.png');
-    expect(fetched).toBe('data:image/png;base64,AA==');
-
-    vi.stubGlobal('chrome', {
-      runtime: {
-        id: 'test-ext',
-        sendMessage: (_msg: unknown, cb?: (res: unknown) => void) => {
-          (chrome.runtime as { lastError?: { message: string } }).lastError = {
-            message: 'Network error',
-          };
-          cb?.(undefined);
-        },
-        lastError: undefined,
-      },
-    });
-    await expect(fetchImageDataUrlViaBackground('https://example.com/b.png')).resolves.toBeNull();
-
-    // When chrome.runtime.id is undefined (invalidated context), saveBlobAsFile skips sendMessage and falls back
-    const invalidatedSend = vi.fn();
-    vi.stubGlobal('chrome', { runtime: { sendMessage: invalidatedSend } });
+    const anchorClicks: Array<{ href: string; download: string }> = [];
+    const origCreateElement = document.createElement.bind(document);
+    const createElSpy = vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+      const el = origCreateElement(tagName);
+      if (tagName.toLowerCase() === 'a') {
+        vi.spyOn(el as HTMLAnchorElement, 'click').mockImplementation(() => {
+          anchorClicks.push({
+            href: (el as HTMLAnchorElement).getAttribute('href') || '',
+            download: (el as HTMLAnchorElement).download,
+          });
+        });
+      }
+      return el;
+    }) as typeof document.createElement);
     const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
     const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
     try {
-      const fallbackRes = await saveBlobAsFile(
-        new Blob(['ok'], { type: 'image/png' }),
-        'fallback.png',
+      // 1) saveBlobAsFile always uses ObjectURL + <a download> without messaging background downloads API
+      const saved = await saveBlobAsFile(
+        new Blob(['hello'], { type: 'image/png' }),
+        'out.png',
         'image/png',
         'png',
       );
-      expect(fallbackRes).toBe('saved');
-      expect(invalidatedSend).not.toHaveBeenCalled();
+      expect(saved).toBe('saved');
+      expect(sendMessage).not.toHaveBeenCalled();
       expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+      expect(anchorClicks.pop()).toEqual({ href: 'blob:mock-url', download: 'out.png' });
+
+      // 2) saveImageUrlAsFile fetches remote URL via FETCH_IMAGE_DATA_URL -> Blob <a download>
+      const imageSaved = await saveImageUrlAsFile('https://example.com/a.png', 'a.png');
+      expect(imageSaved).toBe('saved');
+      expect(sendMessage).toHaveBeenCalledWith(
+        { type: 'FETCH_IMAGE_DATA_URL', url: 'https://example.com/a.png' },
+        expect.any(Function),
+      );
+      expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
+      expect(anchorClicks.pop()).toEqual({ href: 'blob:mock-url', download: 'a.png' });
+
+      // 3) Direct fetchImageDataUrlViaBackground works and returns null on lastError
+      const fetched = await fetchImageDataUrlViaBackground('https://example.com/a.png');
+      expect(fetched).toBe('data:image/png;base64,AA==');
+
+      vi.stubGlobal('chrome', {
+        runtime: {
+          id: 'test-ext',
+          sendMessage: (_msg: unknown, cb?: (res: unknown) => void) => {
+            (chrome.runtime as { lastError?: { message: string } }).lastError = {
+              message: 'Network error',
+            };
+            cb?.(undefined);
+          },
+          lastError: undefined,
+        },
+      });
+      await expect(fetchImageDataUrlViaBackground('https://example.com/b.png')).resolves.toBeNull();
+
+      // 4) When background fetch fails or runtime is unavailable, saveImageUrlAsFile falls back to direct <a download>
+      const fallbackUrlRes = await saveImageUrlAsFile('https://example.com/direct.png', 'direct.png');
+      expect(fallbackUrlRes).toBe('saved');
+      expect(anchorClicks.pop()).toEqual({
+        href: 'https://example.com/direct.png',
+        download: 'direct.png',
+      });
+
+      // 5) dataUrlToBlob handles base64, URI-encoded text, and invalid URLs cleanly
+      const pngBlob = dataUrlToBlob('data:image/png;base64,AA==');
+      expect(pngBlob).toBeInstanceOf(Blob);
+      expect(pngBlob?.type).toBe('image/png');
+      expect(pngBlob?.size).toBe(1);
+
+      const svgBlob = dataUrlToBlob('data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E');
+      expect(svgBlob).toBeInstanceOf(Blob);
+      expect(svgBlob?.type).toBe('image/svg+xml');
+      expect(dataUrlToBlob('https://example.com/a.png')).toBeNull();
     } finally {
+      createElSpy.mockRestore();
       createObjectUrlSpy.mockRestore();
       revokeObjectUrlSpy.mockRestore();
     }

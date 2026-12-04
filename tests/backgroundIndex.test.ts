@@ -20,9 +20,6 @@ async function setupBackgroundWorker(opts: {
   const tabsCreateMock = vi.fn(
     (_props: chrome.tabs.CreateProperties, cb?: () => void) => cb?.(),
   );
-  const downloadsDownloadMock = vi.fn(
-    (_opts: chrome.downloads.DownloadOptions, cb?: (id?: number) => void) => cb?.(42),
-  );
   const openOptionsPageMock = vi.fn((cb?: () => void) => cb?.());
   const isAllowedFileSchemeAccessMock = vi.fn((cb: (allowed: boolean) => void) => {
     if (opts.lastError) {
@@ -53,9 +50,6 @@ async function setupBackgroundWorker(opts: {
     },
     tabs: {
       create: tabsCreateMock,
-    },
-    downloads: {
-      download: downloadsDownloadMock,
     },
     storage: {
       sync: { get: vi.fn(async () => ({})) },
@@ -90,7 +84,6 @@ async function setupBackgroundWorker(opts: {
     dispatchMessage,
     installedListener: () => installedListener,
     tabsCreateMock,
-    downloadsDownloadMock,
     openOptionsPageMock,
   };
 }
@@ -142,47 +135,13 @@ describe('background service worker router', () => {
     });
   });
 
-  it('rejects denied LIST_DIRECTORY requests, validates DOWNLOAD_DATA_URL/URL, and filters FETCH_IMAGE_DATA_URL payloads', async () => {
+  it('rejects denied LIST_DIRECTORY requests and filters FETCH_IMAGE_DATA_URL payloads', async () => {
     const denied = await setupBackgroundWorker({ fileAccessAllowed: false });
     await expect(
       denied.dispatchMessage({ type: 'LIST_DIRECTORY', dirUrl: 'file:///tmp/docs' }),
     ).resolves.toMatchObject({ ok: false, error: 'FILE_ACCESS_DENIED' });
 
     const allowed = await setupBackgroundWorker({ fileAccessAllowed: true });
-    await expect(
-      allowed.dispatchMessage({ type: 'DOWNLOAD_DATA_URL', dataUrl: 'https://bad', filename: 'x.png' }),
-    ).resolves.toEqual({ ok: false, error: 'Invalid data URL' });
-
-    await expect(
-      allowed.dispatchMessage({ type: 'DOWNLOAD_URL', url: 'ftp://example.com/a.png', filename: 'a.png' }),
-    ).resolves.toEqual({ ok: false, error: 'Unsupported URL scheme' });
-
-    const dlRes = await allowed.dispatchMessage({
-      type: 'DOWNLOAD_URL',
-      url: 'https://example.com/a.png',
-      filename: '../bad:name?.png',
-    });
-    expect(dlRes).toEqual({ ok: true });
-    expect(allowed.downloadsDownloadMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        url: 'https://example.com/a.png',
-        filename: 'bad_name_.png',
-        saveAs: true,
-      }),
-      expect.any(Function),
-    );
-
-    const cancelMock = vi.fn((_opts: chrome.downloads.DownloadOptions, cb?: (id?: number) => void) => {
-      allowed.chromeMock.runtime.lastError = { message: 'User canceled download' };
-      cb?.(undefined);
-    });
-    allowed.chromeMock.downloads.download = cancelMock;
-    const cancelRes = await allowed.dispatchMessage({
-      type: 'DOWNLOAD_DATA_URL',
-      dataUrl: 'data:image/png;base64,AA==',
-      filename: 'diagram.png',
-    });
-    expect(cancelRes).toEqual({ ok: false, cancelled: true });
 
     // FETCH_IMAGE_DATA_URL rejects HTML error response before reading body & converts valid image bytes
     const cancelBodyMock = vi.fn(async () => {});

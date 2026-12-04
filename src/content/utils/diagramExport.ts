@@ -1,7 +1,4 @@
-import type {
-  DownloadDataUrlResponse,
-  FetchImageDataUrlResponse,
-} from '../../shared/types';
+import type { FetchImageDataUrlResponse } from '../../shared/types';
 
 function parseCssLengthToPx(raw: string | null | undefined): number | null {
   if (!raw) return null;
@@ -362,78 +359,72 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/**
- * Saves a Blob with a Save As dialog via Chrome downloads API, File System Access API,
- * or anchor download fallback.
- */
-export async function saveBlobAsFile(
-  blob: Blob,
+function triggerAnchorDownload(
+  href: string,
   filename: string,
-  mimeType: string,
-  extension: string,
-): Promise<'saved' | 'cancelled' | 'error'> {
-  if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
-    try {
-      const dataUrl = await blobToDataUrl(blob);
-      const res = await new Promise<DownloadDataUrlResponse | undefined>((resolve) => {
-        chrome.runtime.sendMessage(
-          { type: 'DOWNLOAD_DATA_URL', dataUrl, filename, saveAs: true },
-          (response: DownloadDataUrlResponse | undefined) => {
-            if (chrome.runtime.lastError) {
-              resolve(undefined);
-              return;
-            }
-            resolve(response);
-          },
-        );
-      });
-      if (res?.cancelled) return 'cancelled';
-      if (res?.ok) return 'saved';
-    } catch {
-      // Fall through to File System Access API / anchor fallback
-    }
-  }
-
-  const pickerWin = window as unknown as {
-    showSaveFilePicker?: (opts: {
-      suggestedName: string;
-      types: Array<{ accept: Record<string, string[]> }>;
-    }) => Promise<{
-      createWritable: () => Promise<{
-        write: (data: Blob) => Promise<void>;
-        close: () => Promise<void>;
-      }>;
-    }>;
-  };
-
-  if (typeof pickerWin.showSaveFilePicker === 'function') {
-    try {
-      const handle = await pickerWin.showSaveFilePicker({
-        suggestedName: filename,
-        types: [{ accept: { [mimeType]: [`.${extension}`] } }],
-      });
-      const writable = await handle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      return 'saved';
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        return 'cancelled';
-      }
-    }
-  }
-
+  revokeAfter = false,
+): 'saved' | 'error' {
   try {
-    const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = objectUrl;
+    link.href = href;
     link.download = filename;
     link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    if (revokeAfter) {
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+    }
     return 'saved';
+  } catch {
+    if (revokeAfter) {
+      URL.revokeObjectURL(href);
+    }
+    return 'error';
+  }
+}
+
+export function dataUrlToBlob(dataUrl: string): Blob | null {
+  const commaIdx = dataUrl.indexOf(',');
+  if (!dataUrl.startsWith('data:') || commaIdx === -1) return null;
+
+  const header = dataUrl.slice(5, commaIdx);
+  const payload = dataUrl.slice(commaIdx + 1);
+  const parts = header.split(';').filter(Boolean);
+  const isBase64 = parts.some((p) => p.toLowerCase() === 'base64');
+  const mimeType =
+    parts[0] && !parts[0].includes('=') && parts[0].toLowerCase() !== 'base64'
+      ? parts[0]
+      : 'application/octet-stream';
+
+  try {
+    if (isBase64) {
+      const bin = atob(payload.replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mimeType });
+    }
+    const text = decodeURIComponent(payload);
+    return new Blob([text], { type: mimeType });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Saves a Blob directly via an anchor (`<a download>`) element without requiring extra extension permissions.
+ */
+export async function saveBlobAsFile(
+  blob: Blob,
+  filename: string,
+  _mimeType?: string,
+  _extension?: string,
+): Promise<'saved' | 'cancelled' | 'error'> {
+  try {
+    const objectUrl = URL.createObjectURL(blob);
+    return triggerAnchorDownload(objectUrl, filename, true);
   } catch {
     return 'error';
   }
@@ -556,7 +547,8 @@ export function extractImageFileName(src: string): string {
 }
 
 /**
- * Saves an image URL or data URI via Chrome downloads Save As dialog (with anchor fallback).
+ * Saves an image URL or data URI via an anchor (`<a download>`) element,
+ * converting remote URLs to an object Blob URL via background fetch first so cross-origin filenames are preserved.
  */
 export async function saveImageUrlAsFile(
   src: string,
@@ -564,39 +556,26 @@ export async function saveImageUrlAsFile(
 ): Promise<'saved' | 'cancelled' | 'error'> {
   const targetName = filename || extractImageFileName(src);
 
-  if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
-    try {
-      const res = await new Promise<DownloadDataUrlResponse | undefined>((resolve) => {
-        chrome.runtime.sendMessage(
-          { type: 'DOWNLOAD_URL', url: src, filename: targetName, saveAs: true },
-          (response: DownloadDataUrlResponse | undefined) => {
-            if (chrome.runtime.lastError) {
-              resolve(undefined);
-              return;
-            }
-            resolve(response);
-          },
-        );
-      });
-      if (res?.cancelled) return 'cancelled';
-      if (res?.ok) return 'saved';
-    } catch {
-      // Fall through to anchor download fallback
+  if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+    const dataUrl = await fetchImageDataUrlViaBackground(src);
+    if (dataUrl) {
+      const blob = dataUrlToBlob(dataUrl);
+      if (blob) {
+        return saveBlobAsFile(blob, targetName);
+      }
+      return triggerAnchorDownload(dataUrl, targetName);
+    }
+    return triggerAnchorDownload(src, targetName);
+  }
+
+  if (src.startsWith('data:')) {
+    const blob = dataUrlToBlob(src);
+    if (blob) {
+      return saveBlobAsFile(blob, targetName);
     }
   }
 
-  try {
-    const link = document.createElement('a');
-    link.href = src;
-    link.download = targetName;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    return 'saved';
-  } catch {
-    return 'error';
-  }
+  return triggerAnchorDownload(src, targetName);
 }
 
 /**

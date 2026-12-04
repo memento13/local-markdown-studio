@@ -64,12 +64,6 @@ export interface FileAccessResponse {
   extensionId: string;
 }
 
-export interface DownloadDataUrlResponse {
-  ok: boolean;
-  cancelled?: boolean;
-  error?: string;
-}
-
 export interface FetchImageDataUrlResponse {
   ok: boolean;
   dataUrl?: string;
@@ -82,6 +76,4 @@ export type BackgroundMessage =
   | { type: 'OPEN_EXTENSION_SETTINGS' }
   | { type: 'OPEN_OPTIONS_PAGE' }
   | { type: 'OPEN_IN_NEW_TAB'; url: string; active?: boolean }
-  | { type: 'DOWNLOAD_DATA_URL'; dataUrl: string; filename: string; saveAs?: boolean }
-  | { type: 'DOWNLOAD_URL'; url: string; filename: string; saveAs?: boolean }
   | { type: 'FETCH_IMAGE_DATA_URL'; url: string };

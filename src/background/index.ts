@@ -1,7 +1,6 @@
 import type {
   BackgroundMessage,
   DirectoryListResponse,
-  DownloadDataUrlResponse,
   FetchImageDataUrlResponse,
   FileAccessResponse,
 } from '../shared/types';
@@ -12,7 +11,6 @@ import {
   inferImageMimeType,
   isUnsupportedImageContentType,
   normalizeFileDirUrl,
-  sanitizeDownloadFilename,
 } from './backgroundUtils';
 import { parseChromeDirectoryHtml } from './fileDirectoryParser';
 
@@ -174,36 +172,6 @@ async function handleListDirectory(dirUrl: string): Promise<DirectoryListRespons
   }
 }
 
-function handleDownloadRequest(
-  url: string,
-  filename: string,
-  saveAs: boolean | undefined,
-  sendResponse: (res: DownloadDataUrlResponse) => void,
-): boolean {
-  const safeFilename = sanitizeDownloadFilename(filename);
-
-  chrome.downloads.download(
-    {
-      url,
-      filename: safeFilename,
-      saveAs: saveAs !== false,
-    },
-    (downloadId) => {
-      if (chrome.runtime.lastError) {
-        const msg = chrome.runtime.lastError.message || 'Download failed';
-        if (/cancel/i.test(msg)) {
-          sendResponse({ ok: false, cancelled: true });
-        } else {
-          sendResponse({ ok: false, error: msg });
-        }
-        return;
-      }
-      sendResponse({ ok: typeof downloadId === 'number' });
-    },
-  );
-  return true;
-}
-
 async function handleFetchImageDataUrl(urlString: string): Promise<FetchImageDataUrlResponse> {
   const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
   let parsed: URL;
@@ -329,40 +297,6 @@ chrome.runtime.onMessage.addListener((message: BackgroundMessage & { target?: st
   if (message.type === 'LIST_DIRECTORY') {
     handleListDirectory(message.dirUrl).then(sendResponse);
     return true;
-  }
-
-  if (message.type === 'DOWNLOAD_DATA_URL') {
-    const { dataUrl, filename, saveAs } = message;
-    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
-      sendResponse({ ok: false, error: 'Invalid data URL' } satisfies DownloadDataUrlResponse);
-      return false;
-    }
-    return handleDownloadRequest(dataUrl, filename, saveAs, sendResponse);
-  }
-
-  if (message.type === 'DOWNLOAD_URL') {
-    const { url, filename, saveAs } = message;
-    if (typeof url !== 'string') {
-      sendResponse({ ok: false, error: 'Invalid URL' } satisfies DownloadDataUrlResponse);
-      return false;
-    }
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      sendResponse({ ok: false, error: 'Invalid URL' } satisfies DownloadDataUrlResponse);
-      return false;
-    }
-    if (
-      parsed.protocol !== 'data:' &&
-      parsed.protocol !== 'file:' &&
-      parsed.protocol !== 'http:' &&
-      parsed.protocol !== 'https:'
-    ) {
-      sendResponse({ ok: false, error: 'Unsupported URL scheme' } satisfies DownloadDataUrlResponse);
-      return false;
-    }
-    return handleDownloadRequest(parsed.toString(), filename, saveAs, sendResponse);
   }
 
   if (message.type === 'FETCH_IMAGE_DATA_URL') {
