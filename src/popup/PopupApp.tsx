@@ -32,7 +32,7 @@ export const PopupApp: React.FC = () => {
   const appVersion =
     typeof chrome !== 'undefined' && chrome.runtime?.getManifest
       ? chrome.runtime.getManifest().version
-      : '1.2.0';
+      : '1.2.1';
 
   const locale = useMemo(() => resolveLocale(settings.language), [settings.language]);
   const t = useMemo(() => createTranslator(locale), [locale]);
