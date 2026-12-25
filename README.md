@@ -6,6 +6,7 @@
 
 **100% local Chrome extension for GFM, Mermaid & PlantUML Markdown rendering — with a local folder explorer and macOS Terminal / Ghostty drag & drop.**
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/dplkokenikjgfdlngpmmkdeikjmdbdph)
 [![Version](https://img.shields.io/badge/version-1.2.1-0ea5e9?style=flat-square)](https://github.com/memento13/local-markdown-studio/releases/tag/v1.2.1)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](./LICENSE.md)
 [![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](./manifest.json)
@@ -67,13 +68,16 @@ Everything runs **100% locally in your browser** — including **Mermaid** and *
 
 ## Installation
 
-### Option 1: Install from GitHub Releases (Recommended)
+### Option 1: Install from Chrome Web Store (Recommended)
+Install directly with one click from the [Chrome Web Store](https://chromewebstore.google.com/detail/dplkokenikjgfdlngpmmkdeikjmdbdph).
+
+### Option 2: Install from GitHub Releases
 1. Download `local-markdown-studio-v1.2.1.zip` from the [Latest Release](https://github.com/memento13/local-markdown-studio/releases/latest).
 2. Unzip the archive to a permanent folder (e.g. `~/Extensions/local-markdown-studio`).
 3. Open `chrome://extensions/` in Chrome and turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.
 
-### Option 2: Build from Source
+### Option 3: Build from Source
 ```bash
 git clone https://github.com/memento13/local-markdown-studio.git
 cd local-markdown-studio

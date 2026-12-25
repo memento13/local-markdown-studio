@@ -6,6 +6,7 @@
 
 **GFM · Mermaid · PlantUML을 100% 로컬에서 렌더링하고, 폴더 탐색기와 macOS Terminal / Ghostty 드래그 앤 드롭을 지원하는 Chrome 확장 프로그램**
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/dplkokenikjgfdlngpmmkdeikjmdbdph)
 [![Version](https://img.shields.io/badge/version-1.2.1-0ea5e9?style=flat-square)](https://github.com/memento13/local-markdown-studio/releases/tag/v1.2.1)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](./LICENSE.md)
 [![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)](./manifest.json)
@@ -67,13 +68,16 @@
 
 ## 설치 방법
 
-### 방법 1: GitHub Releases에서 설치 (권장)
+### 방법 1: Chrome 웹 스토어에서 설치 (권장)
+[Chrome 웹 스토어](https://chromewebstore.google.com/detail/dplkokenikjgfdlngpmmkdeikjmdbdph)에서 클릭 한 번으로 바로 설치할 수 있습니다.
+
+### 방법 2: GitHub Releases에서 설치
 1. [최신 릴리즈(Latest Release)](https://github.com/memento13/local-markdown-studio/releases/latest)에서 `local-markdown-studio-v1.2.1.zip` 파일을 다운로드합니다.
 2. 압축을 원하는 폴더에 해제합니다. (예: `~/Extensions/local-markdown-studio`)
 3. Chrome 주소창에 `chrome://extensions/`를 입력해 이동한 뒤 우측 상단 **개발자 모드**를 켭니다.
 4. **압축해제된 확장 프로그램을 로드합니다.**를 클릭하고 압축 해제한 폴더를 선택합니다.
 
-### 방법 2: 소스에서 직접 빌드
+### 방법 3: 소스에서 직접 빌드
 ```bash
 git clone https://github.com/memento13/local-markdown-studio.git
 cd local-markdown-studio
